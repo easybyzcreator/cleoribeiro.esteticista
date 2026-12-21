@@ -785,3 +785,287 @@ export async function mirrorDeleteBookingInFirestore(
     return false;
   }
 }
+
+const ADMIN_CRED_DOC_REF = () => doc(db, 'settings', 'admin');
+const PBKDF2_ITERATIONS = 120_000;
+
+interface StoredAdminCredential {
+  username: string;
+  passwordHash: string;
+  salt: string;
+  iterations: number;
+  algorithm: string;
+  updatedAt: string;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.trim();
+  const out = new Uint8Array(Math.floor(clean.length / 2));
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function constantTimeEqualBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length || a.length === 0) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+function isPermissionDeniedError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as {code?: unknown}).code;
+  const message = (err as {message?: unknown}).message;
+  return (
+    code === 'permission-denied' ||
+    (typeof message === 'string' && /permission[-_ ]denied|missing or insufficient permissions/i.test(message))
+  );
+}
+
+function createInMemoryFirestoreToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return `fs-${bytesToHex(bytes)}`;
+}
+
+async function derivePasswordHashHex(
+  password: string,
+  saltBytes: Uint8Array,
+  iterations: number,
+): Promise<string> {
+  const encoder = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const saltCopy = new Uint8Array(saltBytes.byteLength);
+  saltCopy.set(saltBytes);
+  const derived = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: saltCopy,
+      iterations,
+      hash: 'SHA-256',
+    },
+    baseKey,
+    256,
+  );
+  return bytesToHex(new Uint8Array(derived));
+}
+
+export async function readAdminAuthFromFirestore(): Promise<{
+  exists: boolean;
+  username: string;
+  rulesBlocked: boolean;
+}> {
+  try {
+    const snap = await getDoc(ADMIN_CRED_DOC_REF());
+    if (!snap.exists()) {
+      return {exists: false, username: 'anonimo', rulesBlocked: false};
+    }
+    const data = snap.data() as Partial<StoredAdminCredential>;
+    const hasValidHash =
+      typeof data.passwordHash === 'string' &&
+      data.passwordHash.length >= 32 &&
+      typeof data.salt === 'string' &&
+      data.salt.length >= 16;
+    if (!hasValidHash) {
+      return {exists: false, username: 'anonimo', rulesBlocked: false};
+    }
+    return {
+      exists: true,
+      username: typeof data.username === 'string' && data.username.trim() ? data.username.trim() : 'anonimo',
+      rulesBlocked: false,
+    };
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      return {exists: false, username: 'anonimo', rulesBlocked: true};
+    }
+    throw err;
+  }
+}
+
+export async function setupAdminCredentialInFirestore(
+  username: string,
+  password: string,
+): Promise<{token: string; username: string}> {
+  const cleanUser = username.trim().slice(0, 48) || 'anonimo';
+  if (password.length < 6) {
+    throw new FirestoreConflictError('A senha deve ter pelo menos 6 caracteres.', 400);
+  }
+
+  let existingSnap;
+  try {
+    existingSnap = await getDoc(ADMIN_CRED_DOC_REF());
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      throw new FirestoreConflictError(
+        'Atualize as regras do Firebase (bloco settings/admin) antes de definir a senha inicial.',
+        403,
+      );
+    }
+    throw err;
+  }
+
+  if (existingSnap.exists()) {
+    const existing = existingSnap.data() as Partial<StoredAdminCredential>;
+    if (typeof existing.passwordHash === 'string' && existing.passwordHash.length >= 32) {
+      throw new FirestoreConflictError(
+        'O acesso inicial já foi configurado. Faça login com sua senha.',
+        409,
+      );
+    }
+  }
+
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const passwordHash = await derivePasswordHashHex(password, salt, PBKDF2_ITERATIONS);
+  const payload: StoredAdminCredential = {
+    username: cleanUser,
+    passwordHash,
+    salt: bytesToHex(salt),
+    iterations: PBKDF2_ITERATIONS,
+    algorithm: 'PBKDF2-SHA256',
+    updatedAt: new Date().toISOString(),
+  };
+
+  try {
+    await setDoc(ADMIN_CRED_DOC_REF(), payload);
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      throw new FirestoreConflictError(
+        'Atualize as regras do Firebase (bloco settings/admin) para salvar a senha no Firestore.',
+        403,
+      );
+    }
+    throw err;
+  }
+
+  return {token: createInMemoryFirestoreToken(), username: cleanUser};
+}
+
+export async function verifyAdminLoginInFirestore(
+  username: string,
+  password: string,
+): Promise<{token: string; username: string}> {
+  let snap;
+  try {
+    snap = await getDoc(ADMIN_CRED_DOC_REF());
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      throw new FirestoreConflictError(
+        'Atualize as regras do Firebase (bloco settings/admin) para liberar o login.',
+        403,
+      );
+    }
+    throw err;
+  }
+
+  if (!snap.exists()) {
+    throw new FirestoreConflictError(
+      'Nenhuma senha foi cadastrada ainda. Recarregue a página para definir o primeiro acesso.',
+      404,
+    );
+  }
+
+  const data = snap.data() as Partial<StoredAdminCredential>;
+  const expectedUser =
+    typeof data.username === 'string' && data.username.trim() ? data.username.trim() : 'anonimo';
+  const expectedHashHex = typeof data.passwordHash === 'string' ? data.passwordHash : '';
+  const saltHex = typeof data.salt === 'string' ? data.salt : '';
+  const iterations =
+    typeof data.iterations === 'number' && data.iterations >= 10_000
+      ? Math.round(data.iterations)
+      : PBKDF2_ITERATIONS;
+
+  if (!expectedHashHex || !saltHex) {
+    throw new FirestoreConflictError(
+      'Credencial inválida no Firebase. Configure novamente o primeiro acesso.',
+      404,
+    );
+  }
+
+  const derivedHex = await derivePasswordHashHex(password, hexToBytes(saltHex), iterations);
+  const hashOk = constantTimeEqualBytes(hexToBytes(derivedHex), hexToBytes(expectedHashHex));
+  const userOk = username.trim().toLowerCase() === expectedUser.toLowerCase();
+
+  if (!userOk || !hashOk) {
+    throw new FirestoreConflictError('Usuário ou senha incorretos.', 401);
+  }
+
+  return {token: createInMemoryFirestoreToken(), username: expectedUser};
+}
+
+export async function changeAdminPasswordInFirestore(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ok: boolean}> {
+  if (newPassword.length < 6) {
+    throw new FirestoreConflictError('A nova senha deve ter pelo menos 6 caracteres.', 400);
+  }
+
+  let snap;
+  try {
+    snap = await getDoc(ADMIN_CRED_DOC_REF());
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      throw new FirestoreConflictError(
+        'Atualize as regras do Firebase (bloco settings/admin) para alterar a senha.',
+        403,
+      );
+    }
+    throw err;
+  }
+
+  if (!snap.exists()) {
+    throw new FirestoreConflictError('Credencial não encontrada no Firebase.', 404);
+  }
+
+  const data = snap.data() as Partial<StoredAdminCredential>;
+  const expectedUser =
+    typeof data.username === 'string' && data.username.trim() ? data.username.trim() : 'anonimo';
+  const expectedHashHex = typeof data.passwordHash === 'string' ? data.passwordHash : '';
+  const saltHex = typeof data.salt === 'string' ? data.salt : '';
+  const iterations =
+    typeof data.iterations === 'number' && data.iterations >= 10_000
+      ? Math.round(data.iterations)
+      : PBKDF2_ITERATIONS;
+
+  const derivedCurrentHex = await derivePasswordHashHex(
+    currentPassword,
+    hexToBytes(saltHex),
+    iterations,
+  );
+  if (!constantTimeEqualBytes(hexToBytes(derivedCurrentHex), hexToBytes(expectedHashHex))) {
+    throw new FirestoreConflictError('A senha atual está incorreta.', 401);
+  }
+
+  const nextSalt = new Uint8Array(16);
+  crypto.getRandomValues(nextSalt);
+  const nextHashHex = await derivePasswordHashHex(newPassword, nextSalt, PBKDF2_ITERATIONS);
+
+  await setDoc(ADMIN_CRED_DOC_REF(), {
+    username: expectedUser,
+    passwordHash: nextHashHex,
+    salt: bytesToHex(nextSalt),
+    iterations: PBKDF2_ITERATIONS,
+    algorithm: 'PBKDF2-SHA256',
+    updatedAt: new Date().toISOString(),
+  } satisfies StoredAdminCredential);
+
+  return {ok: true};
+}
+

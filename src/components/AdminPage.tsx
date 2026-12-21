@@ -188,6 +188,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
   const [setupRequired, setSetupRequired] = useState(false);
   const [envOverrideActive, setEnvOverrideActive] = useState(false);
   const [envConfigured, setEnvConfigured] = useState(true);
+  const [rulesBlocked, setRulesBlocked] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [adminUser, setAdminUser] = useState('anonimo');
 
@@ -290,6 +291,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
       setSetupRequired(status.setupRequired);
       setEnvOverrideActive(status.envOverrideActive);
       setEnvConfigured(status.envConfigured !== false);
+      setRulesBlocked(Boolean(status.rulesBlocked));
       setAdminUser(status.username || 'anonimo');
       setUsernameInput(status.username || 'anonimo');
     } catch (err) {
@@ -1304,11 +1306,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
                 className="space-y-4"
                 noValidate
               >
-                {envOverrideActive && !envConfigured && (
+                {rulesBlocked && (
                   <div className="rounded-[12px] bg-[#FFF8E8] border border-[#EAD4A2] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#6E5015]">
-                    Para ativar o login na Vercel, adicione <strong>ADMIN_USERNAME</strong> e{' '}
-                    <strong>ADMIN_PASSWORD</strong> em <em>Settings → Environment Variables</em> e
-                    faça redeploy.
+                    Para salvar e ler a senha no Firebase, adicione a permissão de{' '}
+                    <strong>settings/admin</strong> nas regras do Firestore e clique em{' '}
+                    <strong>Publicar</strong>.
+                  </div>
+                )}
+                {!rulesBlocked && envOverrideActive && !envConfigured && (
+                  <div className="rounded-[12px] bg-[#FFF8E8] border border-[#EAD4A2] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#6E5015]">
+                    Configure a senha inicial abaixo para ativar o painel no Firebase.
                   </div>
                 )}
                 <div>

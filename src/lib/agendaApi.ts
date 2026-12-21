@@ -10,6 +10,7 @@ import {
 } from '../types/agenda';
 import {
   FirestoreConflictError,
+  changeAdminPasswordInFirestore,
   createBookingDirectlyInFirestore,
   createPendingBookingInFirestore,
   deleteBookingInFirestore,
@@ -18,10 +19,13 @@ import {
   mirrorBookingUpdateToFirestore,
   mirrorDeleteBookingInFirestore,
   mirrorServicesToFirestore,
+  readAdminAuthFromFirestore,
   readFullAgendaStateFromFirestore,
   readPublicAgendaFromFirestore,
+  setupAdminCredentialInFirestore,
   updateBookingDetailsInFirestore,
   updateBookingStatusInFirestore,
+  verifyAdminLoginInFirestore,
 } from './firestoreSync';
 
 export interface AdminStatusResponse {
@@ -29,6 +33,8 @@ export interface AdminStatusResponse {
   envOverrideActive: boolean;
   envConfigured?: boolean;
   username: string;
+  rulesBlocked?: boolean;
+  authMode?: 'server' | 'firestore';
 }
 
 export interface AdminAuthResponse {
@@ -54,6 +60,12 @@ export class ApiError extends Error {
     this.status = status;
     this.unavailable = unavailable;
   }
+}
+
+let activeAuthMode: 'server' | 'firestore' = 'server';
+
+function isFirestoreSessionToken(token?: string | null): boolean {
+  return Boolean(token && token.startsWith('fs-'));
 }
 
 function isUnavailableApiError(err: unknown): boolean {
@@ -233,34 +245,132 @@ export async function submitBooking(
   }
 }
 
-export function fetchAdminStatus(): Promise<AdminStatusResponse> {
-  return requestJson<AdminStatusResponse>('/api/admin/status', {
-    cache: 'no-store',
-  });
+export async function fetchAdminStatus(): Promise<AdminStatusResponse> {
+  try {
+    const serverStatus = await requestJson<AdminStatusResponse>('/api/admin/status', {
+      cache: 'no-store',
+    });
+    if (serverStatus.envOverrideActive && !serverStatus.envConfigured) {
+      const fsAuth = await readAdminAuthFromFirestore();
+      activeAuthMode = 'firestore';
+      return {
+        setupRequired: !fsAuth.exists,
+        envOverrideActive: false,
+        envConfigured: false,
+        username: fsAuth.username,
+        rulesBlocked: fsAuth.rulesBlocked,
+        authMode: 'firestore',
+      };
+    }
+    activeAuthMode = 'server';
+    return {...serverStatus, authMode: 'server'};
+  } catch (err) {
+    if (!isUnavailableApiError(err)) {
+      throw err;
+    }
+    const fsAuth = await readAdminAuthFromFirestore();
+    activeAuthMode = 'firestore';
+    return {
+      setupRequired: !fsAuth.exists,
+      envOverrideActive: false,
+      envConfigured: false,
+      username: fsAuth.username,
+      rulesBlocked: fsAuth.rulesBlocked,
+      authMode: 'firestore',
+    };
+  }
 }
 
-export function setupAdminPassword(
+export async function setupAdminPassword(
   username: string,
   password: string,
   confirmPassword: string,
 ): Promise<AdminAuthResponse> {
-  return requestJson<AdminAuthResponse>('/api/admin/setup', {
-    method: 'POST',
-    body: JSON.stringify({username, password, confirmPassword}),
-  });
+  if (password !== confirmPassword) {
+    throw new ApiError('As senhas não coincidem.', 400);
+  }
+  if (activeAuthMode === 'firestore') {
+    try {
+      return await setupAdminCredentialInFirestore(username, password);
+    } catch (err) {
+      if (err instanceof FirestoreConflictError) {
+        throw new ApiError(err.message, err.status);
+      }
+      throw new ApiError(
+        err instanceof Error ? err.message : 'Não foi possível criar o acesso.',
+        500,
+      );
+    }
+  }
+  try {
+    return await requestJson<AdminAuthResponse>('/api/admin/setup', {
+      method: 'POST',
+      body: JSON.stringify({username, password, confirmPassword}),
+    });
+  } catch (err) {
+    if (!isUnavailableApiError(err)) {
+      throw err;
+    }
+    try {
+      activeAuthMode = 'firestore';
+      return await setupAdminCredentialInFirestore(username, password);
+    } catch (fsErr) {
+      if (fsErr instanceof FirestoreConflictError) {
+        throw new ApiError(fsErr.message, fsErr.status);
+      }
+      throw new ApiError(
+        fsErr instanceof Error ? fsErr.message : 'Não foi possível criar o acesso.',
+        500,
+      );
+    }
+  }
 }
 
-export function loginAdmin(
+export async function loginAdmin(
   username: string,
   password: string,
 ): Promise<AdminAuthResponse> {
-  return requestJson<AdminAuthResponse>('/api/admin/login', {
-    method: 'POST',
-    body: JSON.stringify({username, password}),
-  });
+  if (activeAuthMode === 'firestore') {
+    try {
+      return await verifyAdminLoginInFirestore(username, password);
+    } catch (err) {
+      if (err instanceof FirestoreConflictError) {
+        throw new ApiError(err.message, err.status);
+      }
+      throw new ApiError(
+        err instanceof Error ? err.message : 'Credenciais inválidas.',
+        500,
+      );
+    }
+  }
+  try {
+    return await requestJson<AdminAuthResponse>('/api/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({username, password}),
+    });
+  } catch (err) {
+    if (!isUnavailableApiError(err) && !(err instanceof ApiError && err.status === 503)) {
+      throw err;
+    }
+    try {
+      activeAuthMode = 'firestore';
+      return await verifyAdminLoginInFirestore(username, password);
+    } catch (fsErr) {
+      if (fsErr instanceof FirestoreConflictError) {
+        throw new ApiError(fsErr.message, fsErr.status);
+      }
+      throw new ApiError(
+        fsErr instanceof Error ? fsErr.message : 'Credenciais inválidas.',
+        500,
+      );
+    }
+  }
 }
 
 export async function logoutAdmin(token: string): Promise<{ok: boolean}> {
+  if (isFirestoreSessionToken(token)) {
+    return {ok: true};
+  }
   try {
     return await requestJson<{ok: boolean}>(
       '/api/admin/logout',
@@ -272,12 +382,28 @@ export async function logoutAdmin(token: string): Promise<{ok: boolean}> {
   }
 }
 
-export function changeAdminPassword(
+export async function changeAdminPassword(
   token: string,
   currentPassword: string,
   newPassword: string,
   confirmPassword: string,
 ): Promise<{ok: boolean}> {
+  if (newPassword !== confirmPassword) {
+    throw new ApiError('As senhas não coincidem.', 400);
+  }
+  if (isFirestoreSessionToken(token)) {
+    try {
+      return await changeAdminPasswordInFirestore(currentPassword, newPassword);
+    } catch (err) {
+      if (err instanceof FirestoreConflictError) {
+        throw new ApiError(err.message, err.status);
+      }
+      throw new ApiError(
+        err instanceof Error ? err.message : 'Não foi possível alterar a senha.',
+        500,
+      );
+    }
+  }
   return requestJson<{ok: boolean}>(
     '/api/admin/change-password',
     {
@@ -289,6 +415,9 @@ export function changeAdminPassword(
 }
 
 export async function fetchAdminAgenda(token: string): Promise<AdminAgendaResponse> {
+  if (isFirestoreSessionToken(token)) {
+    return await readFullAgendaStateFromFirestore();
+  }
   try {
     return await requestJson<AdminAgendaResponse>(
       '/api/admin/agenda',
@@ -313,6 +442,26 @@ export async function saveAdminAgenda(
   reservedRanges?: Record<string, ReservedRange[]>;
   firestoreSynced: boolean;
 }> {
+  if (isFirestoreSessionToken(token)) {
+    const nextAgenda: AgendaConfig = {
+      weeklySchedule: agenda.weeklySchedule,
+      dateOverrides: agenda.dateOverrides,
+      whatsappFooterMessage: agenda.whatsappFooterMessage || '',
+      updatedAt: new Date().toISOString(),
+    };
+    const firestoreSynced = await mirrorAgendaToFirestore(nextAgenda);
+    if (!firestoreSynced) {
+      throw new ApiError('Não foi possível salvar a agenda no Firebase.', 500);
+    }
+    const full = await readFullAgendaStateFromFirestore();
+    return {
+      ok: true,
+      agenda: nextAgenda,
+      reservedSlots: full.reservedSlots,
+      reservedRanges: full.reservedRanges,
+      firestoreSynced: true,
+    };
+  }
   try {
     const res = await requestJson<{
       ok: boolean;
@@ -362,6 +511,19 @@ export async function saveAdminWhatsappMessage(
   agenda: AgendaConfig;
   firestoreSynced: boolean;
 }> {
+  if (isFirestoreSessionToken(token)) {
+    const full = await readFullAgendaStateFromFirestore();
+    const nextAgenda: AgendaConfig = {
+      ...full.agenda,
+      whatsappFooterMessage: message.trim().slice(0, 600),
+      updatedAt: new Date().toISOString(),
+    };
+    const firestoreSynced = await mirrorAgendaToFirestore(nextAgenda);
+    if (!firestoreSynced) {
+      throw new ApiError('Não foi possível salvar a mensagem no Firebase.', 500);
+    }
+    return {ok: true, agenda: nextAgenda, firestoreSynced: true};
+  }
   try {
     const res = await requestJson<{
       ok: boolean;
@@ -403,6 +565,19 @@ export async function saveAdminServices(
   servicesUpdatedAt?: string;
   firestoreSynced: boolean;
 }> {
+  if (isFirestoreSessionToken(token)) {
+    const servicesUpdatedAt = new Date().toISOString();
+    const firestoreSynced = await mirrorServicesToFirestore(services, servicesUpdatedAt);
+    if (!firestoreSynced) {
+      throw new ApiError('Não foi possível salvar os serviços no Firebase.', 500);
+    }
+    return {
+      ok: true,
+      services,
+      servicesUpdatedAt,
+      firestoreSynced: true,
+    };
+  }
   try {
     const res = await requestJson<{
       ok: boolean;
@@ -485,6 +660,19 @@ export async function updateBookingStatus(
   reservedSlots: Record<string, string[]>;
   reservedRanges?: Record<string, ReservedRange[]>;
 }> {
+  if (isFirestoreSessionToken(token)) {
+    try {
+      return await updateBookingStatusInFirestore(id, status);
+    } catch (fsErr) {
+      if (fsErr instanceof FirestoreConflictError) {
+        throw new ApiError(fsErr.message, fsErr.status);
+      }
+      throw new ApiError(
+        fsErr instanceof Error ? fsErr.message : 'Erro ao atualizar agendamento.',
+        500,
+      );
+    }
+  }
   try {
     const res = await requestJson<{
       ok: boolean;
@@ -537,6 +725,19 @@ export async function updateBookingDetails(
   reservedSlots: Record<string, string[]>;
   reservedRanges?: Record<string, ReservedRange[]>;
 }> {
+  if (isFirestoreSessionToken(token)) {
+    try {
+      return await updateBookingDetailsInFirestore(id, payload);
+    } catch (fsErr) {
+      if (fsErr instanceof FirestoreConflictError) {
+        throw new ApiError(fsErr.message, fsErr.status);
+      }
+      throw new ApiError(
+        fsErr instanceof Error ? fsErr.message : 'Erro ao atualizar agendamento.',
+        500,
+      );
+    }
+  }
   try {
     const res = await requestJson<{
       ok: boolean;
@@ -588,6 +789,9 @@ export async function deleteBooking(
   reservedSlots: Record<string, string[]>;
   reservedRanges?: Record<string, ReservedRange[]>;
 }> {
+  if (isFirestoreSessionToken(token)) {
+    return await deleteBookingInFirestore(id);
+  }
   try {
     const res = await requestJson<{
       ok: boolean;

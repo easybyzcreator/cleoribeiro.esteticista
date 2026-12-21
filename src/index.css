@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Paleta Oficial Cléo Ribeiro */
+  --color-cream: #F4F7F6;
+  --color-linen: #E8EFEE;
+  --color-parchment: #DCE6E5;
+  --color-paper: #FCFEFD;
+  --color-espresso: #1E6A68;        /* sombras */
+  --color-espresso-deep: #154E4C;
+  --color-umber: #275E5C;
+  --color-stone-warm: #3B6F6D;
+  --color-muted-dark: #BFD3D2;
+  --color-border-light: #CFDCDC;
+  --color-border-dark: #3A8783;
+  --color-terracotta: #2D9B93;      /* principal */
+  --color-terracotta-soft: #68B8B0; /* claros */
+  --color-sage: #21A68E;            /* destaque assinatura */
+}
+
+@layer base {
+  html {
+    background-color: #F4F7F6;
+    color: #1E6A68;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    text-wrap: balance;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+:focus-visible {
+  outline: 2px solid #2D9B93;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

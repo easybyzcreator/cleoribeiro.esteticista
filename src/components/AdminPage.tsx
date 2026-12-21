@@ -17,6 +17,7 @@ import {
   EyeOff,
   ImagePlus,
   KeyRound,
+  Link2,
   List,
   LogOut,
   Mail,
@@ -1438,7 +1439,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href="#/links"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#5DA9A3] px-4 py-2 text-[12.5px] font-medium text-[#F4F7F6] hover:bg-[#277D7A] transition-colors cursor-pointer"
+            >
+              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Ver link na bio</span>
+            </a>
             <button
               type="button"
               onClick={onBackToSite}

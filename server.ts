@@ -48,6 +48,7 @@ interface ReservedRange {
 interface AgendaConfig {
   weeklySchedule: Record<string, WeekdaySchedule>;
   dateOverrides: Record<string, DateOverride>;
+  whatsappPhone?: string;
   whatsappFooterMessage?: string;
   updatedAt: string;
 }
@@ -125,7 +126,21 @@ const DEFAULT_SLOTS = [
   '19:00',
 ];
 
+const DEFAULT_AVALIACAO_SERVICE: ManagedService = {
+  id: 'avaliacao',
+  name: 'Avaliação personalizada',
+  category: 'Facial',
+  priceLabel: 'Sob consulta',
+  durationMinutes: 0,
+  durationLabel: 'Sob avaliação',
+  notes: 'Conversamos sobre seus objetivos e indicamos o protocolo ideal.',
+  description:
+    'Atendimento individualizado com Cléo Ribeiro no Porto para analisar sua pele ou objetivo corporal e montar um plano de tratamento sob medida.',
+  active: true,
+};
+
 const DEFAULT_SERVICES: ManagedService[] = [
+  DEFAULT_AVALIACAO_SERVICE,
   {
     id: 'limpeza-cr-seda',
     name: 'Limpeza de Pele CR Seda',
@@ -529,6 +544,10 @@ function ensureStore(): StoreData {
         dateOverrides: parsed.agenda?.dateOverrides && typeof parsed.agenda.dateOverrides === 'object'
           ? parsed.agenda.dateOverrides
           : {},
+        whatsappPhone:
+          typeof parsed.agenda?.whatsappPhone === 'string'
+            ? parsed.agenda.whatsappPhone.trim().slice(0, 40)
+            : '',
         whatsappFooterMessage:
           typeof parsed.agenda?.whatsappFooterMessage === 'string'
             ? parsed.agenda.whatsappFooterMessage.slice(0, 600)
@@ -538,10 +557,13 @@ function ensureStore(): StoreData {
           : new Date().toISOString(),
       };
 
-      const services =
+      const loadedServices =
         Array.isArray(parsed.services) && parsed.services.length > 0
           ? parsed.services
           : DEFAULT_SERVICES.map((s) => ({...s}));
+      const services = loadedServices.some((s) => s.id === 'avaliacao')
+        ? loadedServices
+        : [{...DEFAULT_AVALIACAO_SERVICE}, ...loadedServices];
 
       return {
         adminUsername:
@@ -881,6 +903,8 @@ function sanitizeAgendaPayload(body: unknown): AgendaConfig | null {
   const result: AgendaConfig = {
     weeklySchedule,
     dateOverrides,
+    whatsappPhone:
+      typeof store.agenda.whatsappPhone === 'string' ? store.agenda.whatsappPhone : '',
     whatsappFooterMessage:
       typeof store.agenda.whatsappFooterMessage === 'string'
         ? store.agenda.whatsappFooterMessage
@@ -1001,6 +1025,7 @@ async function startServer(): Promise<void> {
     res.json({
       weeklySchedule: store.agenda.weeklySchedule,
       dateOverrides: store.agenda.dateOverrides,
+      whatsappPhone: store.agenda.whatsappPhone || '',
       whatsappFooterMessage: store.agenda.whatsappFooterMessage || '',
       updatedAt: store.agenda.updatedAt,
       reservedSlots: getReservedSlotsMap(),
@@ -1045,16 +1070,6 @@ async function startServer(): Promise<void> {
 
     const resolvedServices: BookingServiceSummary[] = [];
     for (const rid of requestedIds) {
-      if (rid === 'avaliacao') {
-        resolvedServices.push({
-          id: 'avaliacao',
-          name: 'Avaliação personalizada',
-          priceLabel: 'Sob consulta',
-          durationMinutes: 0,
-          durationLabel: 'Sob avaliação',
-        });
-        continue;
-      }
       const matched = store.services.find((s) => s.id === rid && s.active);
       if (matched) {
         resolvedServices.push({
@@ -1063,6 +1078,16 @@ async function startServer(): Promise<void> {
           priceLabel: matched.priceLabel || 'Sob consulta',
           durationMinutes: Number(matched.durationMinutes) || 0,
           durationLabel: matched.durationLabel || formatDurationLabel(Number(matched.durationMinutes) || 0),
+        });
+        continue;
+      }
+      if (rid === 'avaliacao' && !store.services.some((s) => s.id === 'avaliacao')) {
+        resolvedServices.push({
+          id: 'avaliacao',
+          name: DEFAULT_AVALIACAO_SERVICE.name,
+          priceLabel: DEFAULT_AVALIACAO_SERVICE.priceLabel,
+          durationMinutes: DEFAULT_AVALIACAO_SERVICE.durationMinutes,
+          durationLabel: DEFAULT_AVALIACAO_SERVICE.durationLabel,
         });
       }
     }
@@ -1351,14 +1376,19 @@ async function startServer(): Promise<void> {
     });
   });
 
-  // Admin: update WhatsApp closing footer message stored inside agenda config
+  // Admin: update WhatsApp phone & closing footer message stored inside agenda config
   app.put('/api/admin/whatsapp-message', requireAdminAuth, (req, res) => {
-    const body = req.body as {message?: unknown} | undefined;
+    const body = req.body as {message?: unknown; phone?: unknown} | undefined;
     const message =
       typeof body?.message === 'string' ? body.message.trim().slice(0, 600) : '';
+    const phone =
+      typeof body?.phone === 'string'
+        ? body.phone.trim().slice(0, 40)
+        : store.agenda.whatsappPhone || '';
 
     const nextAgenda: AgendaConfig = {
       ...store.agenda,
+      whatsappPhone: phone,
       whatsappFooterMessage: message,
       updatedAt: new Date().toISOString(),
     };

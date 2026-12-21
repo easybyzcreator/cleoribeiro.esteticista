@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {CheckCircle2, Lock, MessageCircle} from 'lucide-react';
 import {SITE_META, TREATMENTS} from '../data/siteContent';
+import {useStudioWhatsapp} from '../hooks/useStudioWhatsapp';
 import {MediaSlot} from './MediaSlot';
 
 export interface IntakeFormData {
@@ -20,6 +21,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   preselectedTreatmentId = '',
   onSubmissionComplete,
 }) => {
+  const studioWhatsapp = useStudioWhatsapp();
   const [form, setForm] = useState<IntakeFormData>({
     name: '',
     preferredTreatmentId: preselectedTreatmentId,
@@ -123,13 +125,13 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                   </li>
                   <li className="flex items-center gap-3">
                     <CheckCircle2 className="h-4.5 w-4.5 text-[#68B8B0] shrink-0" aria-hidden="true" />
-                    <span>Telefone / WhatsApp: {SITE_META.phoneInternational}</span>
+                    <span>Telefone / WhatsApp: {studioWhatsapp.phoneDisplay}</span>
                   </li>
                 </ul>
 
                 <div className="mt-8 flex flex-wrap gap-3">
                   <a
-                    href={SITE_META.whatsappHref}
+                    href={studioWhatsapp.whatsappHref}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 rounded-full border border-[#F4F7F6]/32 px-5 py-2.5 text-[13.5px] font-medium text-[#F4F7F6] hover:bg-[#F4F7F6] hover:text-[#1E6A68] transition-colors"

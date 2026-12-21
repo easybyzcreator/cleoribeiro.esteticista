@@ -20,6 +20,7 @@ import {SITE_META, TREATMENTS} from '../data/siteContent';
 import {ApiError, fetchPublicAgenda, submitBooking} from '../lib/agendaApi';
 import {
   DEFAULT_SERVICES,
+  DEFAULT_STUDIO_WHATSAPP_PHONE,
   buildBookingWhatsAppSummary,
   buildWhatsAppHref,
   createDefaultAgenda,
@@ -203,7 +204,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   );
 
   const resolveServiceImage = (svc: Pick<ManagedService, 'id' | 'imageUrl'>): string =>
-    svc.imageUrl || treatmentFallbackById.get(svc.id)?.imageUrl || '';
+    svc.imageUrl ||
+    treatmentFallbackById.get(svc.id)?.imageUrl ||
+    (svc.id === 'avaliacao' ? SITE_META.owner.imageUrl : '');
 
   const availableServices: ManagedService[] = useMemo(() => {
     const source = agenda.services && agenda.services.length > 0 ? agenda.services : DEFAULT_SERVICES;
@@ -480,8 +483,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const cleoWhatsappUrl = useMemo(() => {
     const msg = `Olá Cléo! Acabei de registrar meu agendamento no site:\n\n${fullSummaryText}`;
-    return `https://wa.me/351935820772?text=${encodeURIComponent(msg)}`;
-  }, [fullSummaryText]);
+    return buildWhatsAppHref(agenda.whatsappPhone || DEFAULT_STUDIO_WHATSAPP_PHONE, msg);
+  }, [fullSummaryText, agenda.whatsappPhone]);
 
   const clientWhatsappCopyUrl = useMemo(() => {
     if (!phone.trim()) return '';
@@ -730,10 +733,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     )}
 
                     <div className="space-y-2.5">
-                      {(serviceFilter === 'Todos'
-                        ? [avaliacaoCard, ...filteredServices]
-                        : filteredServices
-                      ).map((svc) => {
+                      {filteredServices.map((svc) => {
                         const isSelected = selectedServiceIds.includes(svc.id);
                         const thumbUrl = resolveServiceImage(svc);
                         const fallback = treatmentFallbackById.get(svc.id);

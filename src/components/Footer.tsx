@@ -10,10 +10,12 @@ import {
   Phone,
 } from 'lucide-react';
 import {FOOTER_LINKS, SITE_META} from '../data/siteContent';
+import {useStudioWhatsapp} from '../hooks/useStudioWhatsapp';
 import {LogoMark} from './LogoMark';
 import {PWAInstallButton} from './PWAInstallButton';
 
 export const Footer: React.FC = () => {
+  const studioWhatsapp = useStudioWhatsapp();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [error, setError] = useState('');
@@ -32,8 +34,8 @@ export const Footer: React.FC = () => {
 
   const socials = [
     {label: 'Instagram', href: SITE_META.instagramHref, Icon: Instagram, external: true},
-    {label: 'WhatsApp', href: SITE_META.whatsappHref, Icon: MessageCircle, external: true},
-    {label: 'Telefone', href: SITE_META.phoneHref, Icon: Phone, external: false},
+    {label: 'WhatsApp', href: studioWhatsapp.whatsappHref, Icon: MessageCircle, external: true},
+    {label: 'Telefone', href: studioWhatsapp.phoneHref, Icon: Phone, external: false},
   ];
 
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
@@ -45,7 +47,12 @@ export const Footer: React.FC = () => {
         language: 'pt',
         region: 'PT',
       }).toString()}`
-    : '';
+    : `https://maps.google.com/maps?${new URLSearchParams({
+        q: SITE_META.mapsQuery,
+        z: '16',
+        hl: 'pt',
+        output: 'embed',
+      }).toString()}`;
 
   return (
     <footer className="bg-[#1E6A68] text-[#F4F7F6] pt-10 sm:pt-24 pb-8 sm:pb-10">

@@ -128,6 +128,7 @@ export async function fetchPublicAgenda(): Promise<PublicAgendaPayload> {
     return {
       weeklySchedule: fsData.weeklySchedule || fallback.weeklySchedule,
       dateOverrides: fsData.dateOverrides || {},
+      whatsappPhone: fsData.whatsappPhone || '',
       whatsappFooterMessage: fsData.whatsappFooterMessage || '',
       updatedAt: fsData.updatedAt || fallback.updatedAt,
       reservedSlots: fsData.reservedSlots || {},
@@ -171,6 +172,9 @@ export async function fetchPublicAgenda(): Promise<PublicAgendaPayload> {
     dateOverrides: preferFsAgenda
       ? fsData.dateOverrides || {}
       : apiData.dateOverrides,
+    whatsappPhone: preferFsAgenda
+      ? fsData.whatsappPhone ?? apiData.whatsappPhone ?? ''
+      : apiData.whatsappPhone ?? fsData.whatsappPhone ?? '',
     whatsappFooterMessage: preferFsAgenda
       ? fsData.whatsappFooterMessage ?? apiData.whatsappFooterMessage ?? ''
       : apiData.whatsappFooterMessage ?? fsData.whatsappFooterMessage ?? '',
@@ -434,7 +438,10 @@ export async function fetchAdminAgenda(token: string): Promise<AdminAgendaRespon
 
 export async function saveAdminAgenda(
   token: string,
-  agenda: Pick<AgendaConfig, 'weeklySchedule' | 'dateOverrides' | 'whatsappFooterMessage'>,
+  agenda: Pick<
+    AgendaConfig,
+    'weeklySchedule' | 'dateOverrides' | 'whatsappPhone' | 'whatsappFooterMessage'
+  >,
 ): Promise<{
   ok: boolean;
   agenda: AgendaConfig;
@@ -442,10 +449,16 @@ export async function saveAdminAgenda(
   reservedRanges?: Record<string, ReservedRange[]>;
   firestoreSynced: boolean;
 }> {
+  const notifyUpdated = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('studio-agenda-updated'));
+    }
+  };
   if (isFirestoreSessionToken(token)) {
     const nextAgenda: AgendaConfig = {
       weeklySchedule: agenda.weeklySchedule,
       dateOverrides: agenda.dateOverrides,
+      whatsappPhone: (agenda.whatsappPhone || '').trim().slice(0, 40),
       whatsappFooterMessage: agenda.whatsappFooterMessage || '',
       updatedAt: new Date().toISOString(),
     };
@@ -453,6 +466,7 @@ export async function saveAdminAgenda(
     if (!firestoreSynced) {
       throw new ApiError('Não foi possível salvar a agenda no Firebase.', 500);
     }
+    notifyUpdated();
     const full = await readFullAgendaStateFromFirestore();
     return {
       ok: true,
@@ -477,6 +491,7 @@ export async function saveAdminAgenda(
       token,
     );
     const firestoreSynced = await mirrorAgendaToFirestore(res.agenda);
+    notifyUpdated();
     return {...res, firestoreSynced};
   } catch (err) {
     if (!isUnavailableApiError(err)) {
@@ -485,6 +500,7 @@ export async function saveAdminAgenda(
     const nextAgenda: AgendaConfig = {
       weeklySchedule: agenda.weeklySchedule,
       dateOverrides: agenda.dateOverrides,
+      whatsappPhone: (agenda.whatsappPhone || '').trim().slice(0, 40),
       whatsappFooterMessage: agenda.whatsappFooterMessage || '',
       updatedAt: new Date().toISOString(),
     };
@@ -492,6 +508,7 @@ export async function saveAdminAgenda(
     if (!firestoreSynced) {
       throw new ApiError('Não foi possível salvar a agenda no Firebase.', 500);
     }
+    notifyUpdated();
     const full = await readFullAgendaStateFromFirestore();
     return {
       ok: true,
@@ -506,22 +523,31 @@ export async function saveAdminAgenda(
 export async function saveAdminWhatsappMessage(
   token: string,
   message: string,
+  phone?: string,
 ): Promise<{
   ok: boolean;
   agenda: AgendaConfig;
   firestoreSynced: boolean;
 }> {
+  const notifyUpdated = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('studio-agenda-updated'));
+    }
+  };
+  const cleanPhone = typeof phone === 'string' ? phone.trim().slice(0, 40) : undefined;
   if (isFirestoreSessionToken(token)) {
     const full = await readFullAgendaStateFromFirestore();
     const nextAgenda: AgendaConfig = {
       ...full.agenda,
+      whatsappPhone: cleanPhone !== undefined ? cleanPhone : full.agenda.whatsappPhone || '',
       whatsappFooterMessage: message.trim().slice(0, 600),
       updatedAt: new Date().toISOString(),
     };
     const firestoreSynced = await mirrorAgendaToFirestore(nextAgenda);
     if (!firestoreSynced) {
-      throw new ApiError('Não foi possível salvar a mensagem no Firebase.', 500);
+      throw new ApiError('Não foi possível salvar as configurações de WhatsApp no Firebase.', 500);
     }
+    notifyUpdated();
     return {ok: true, agenda: nextAgenda, firestoreSynced: true};
   }
   try {
@@ -532,11 +558,12 @@ export async function saveAdminWhatsappMessage(
       '/api/admin/whatsapp-message',
       {
         method: 'PUT',
-        body: JSON.stringify({message}),
+        body: JSON.stringify(cleanPhone !== undefined ? {message, phone: cleanPhone} : {message}),
       },
       token,
     );
     const firestoreSynced = await mirrorAgendaToFirestore(res.agenda);
+    notifyUpdated();
     return {...res, firestoreSynced};
   } catch (err) {
     if (!isUnavailableApiError(err)) {
@@ -545,13 +572,15 @@ export async function saveAdminWhatsappMessage(
     const full = await readFullAgendaStateFromFirestore();
     const nextAgenda: AgendaConfig = {
       ...full.agenda,
+      whatsappPhone: cleanPhone !== undefined ? cleanPhone : full.agenda.whatsappPhone || '',
       whatsappFooterMessage: message.trim().slice(0, 600),
       updatedAt: new Date().toISOString(),
     };
     const firestoreSynced = await mirrorAgendaToFirestore(nextAgenda);
     if (!firestoreSynced) {
-      throw new ApiError('Não foi possível salvar a mensagem no Firebase.', 500);
+      throw new ApiError('Não foi possível salvar as configurações de WhatsApp no Firebase.', 500);
     }
+    notifyUpdated();
     return {ok: true, agenda: nextAgenda, firestoreSynced: true};
   }
 }

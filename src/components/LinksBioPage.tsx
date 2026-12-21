@@ -16,6 +16,7 @@ import {
   Droplets,
 } from 'lucide-react';
 import {SITE_META} from '../data/siteContent';
+import {useStudioWhatsapp} from '../hooks/useStudioWhatsapp';
 
 interface LinksBioPageProps {
   onBackToSite: () => void;
@@ -52,6 +53,7 @@ export const LinksBioPage: React.FC<LinksBioPageProps> = ({
   onBackToSite,
   onOpenBooking,
 }) => {
+  const studioWhatsapp = useStudioWhatsapp();
   const [shared, setShared] = useState(false);
 
   const handleShare = async () => {
@@ -90,13 +92,13 @@ export const LinksBioPage: React.FC<LinksBioPageProps> = ({
     },
     {
       label: 'WhatsApp',
-      href: SITE_META.whatsappHref,
+      href: studioWhatsapp.whatsappHref,
       Icon: MessageCircle,
       external: true,
     },
     {
       label: 'Telefone',
-      href: SITE_META.phoneHref,
+      href: studioWhatsapp.phoneHref,
       Icon: Phone,
       external: false,
     },

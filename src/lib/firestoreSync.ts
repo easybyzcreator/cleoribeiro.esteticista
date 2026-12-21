@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import {db} from './firebase';
 import {
+  DEFAULT_AVALIACAO_SERVICE,
   DEFAULT_SERVICES,
   createDefaultAgenda,
   doesIntervalOverlap,
@@ -237,6 +238,7 @@ async function readAgendaConfigOrDefault(): Promise<AgendaConfig> {
       return {
         weeklySchedule: data.weeklySchedule,
         dateOverrides: data.dateOverrides || {},
+        whatsappPhone: typeof data.whatsappPhone === 'string' ? data.whatsappPhone : '',
         whatsappFooterMessage:
           typeof data.whatsappFooterMessage === 'string' ? data.whatsappFooterMessage : '',
         updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
@@ -262,6 +264,9 @@ export async function readPublicAgendaFromFirestore(): Promise<Partial<PublicAge
       if (data.weeklySchedule && typeof data.weeklySchedule === 'object') {
         result.weeklySchedule = data.weeklySchedule;
         result.dateOverrides = data.dateOverrides || {};
+        if (typeof data.whatsappPhone === 'string') {
+          result.whatsappPhone = data.whatsappPhone;
+        }
         if (typeof data.whatsappFooterMessage === 'string') {
           result.whatsappFooterMessage = data.whatsappFooterMessage;
         }
@@ -276,7 +281,10 @@ export async function readPublicAgendaFromFirestore(): Promise<Partial<PublicAge
     if (servicesSnap.exists()) {
       const data = servicesSnap.data() as {services?: ManagedService[]; updatedAt?: unknown};
       if (Array.isArray(data.services)) {
-        result.services = data.services.filter((s) => s.active);
+        const withAvaliacao = data.services.some((s) => s.id === 'avaliacao')
+          ? data.services
+          : [{...DEFAULT_AVALIACAO_SERVICE}, ...data.services];
+        result.services = withAvaliacao.filter((s) => s.active);
         if (typeof data.updatedAt === 'string') {
           result.servicesUpdatedAt = data.updatedAt;
         }
@@ -343,6 +351,7 @@ export async function readFullAgendaStateFromFirestore(): Promise<{
       agenda = {
         weeklySchedule: data.weeklySchedule,
         dateOverrides: data.dateOverrides || {},
+        whatsappPhone: typeof data.whatsappPhone === 'string' ? data.whatsappPhone : '',
         whatsappFooterMessage:
           typeof data.whatsappFooterMessage === 'string' ? data.whatsappFooterMessage : '',
         updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
@@ -354,7 +363,9 @@ export async function readFullAgendaStateFromFirestore(): Promise<{
   if (servicesSnap.exists()) {
     const data = servicesSnap.data() as {services?: ManagedService[]};
     if (Array.isArray(data.services) && data.services.length > 0) {
-      services = data.services;
+      services = data.services.some((s) => s.id === 'avaliacao')
+        ? data.services
+        : [{...DEFAULT_AVALIACAO_SERVICE}, ...data.services];
     }
   }
 
@@ -402,16 +413,6 @@ export async function createBookingDirectlyInFirestore(payload: {
 
   const resolvedServices: BookingServiceSummary[] = [];
   for (const rid of requestedIds) {
-    if (rid === 'avaliacao') {
-      resolvedServices.push({
-        id: 'avaliacao',
-        name: 'Avaliação personalizada',
-        priceLabel: 'Sob consulta',
-        durationMinutes: 0,
-        durationLabel: 'Sob avaliação',
-      });
-      continue;
-    }
     const matched = allServices.find((s) => s.id === rid && s.active);
     if (matched) {
       resolvedServices.push({
@@ -421,6 +422,16 @@ export async function createBookingDirectlyInFirestore(payload: {
         durationMinutes: Number(matched.durationMinutes) || 0,
         durationLabel:
           matched.durationLabel || formatDurationLabel(Number(matched.durationMinutes) || 0),
+      });
+      continue;
+    }
+    if (rid === 'avaliacao' && !allServices.some((s) => s.id === 'avaliacao')) {
+      resolvedServices.push({
+        id: 'avaliacao',
+        name: DEFAULT_AVALIACAO_SERVICE.name,
+        priceLabel: DEFAULT_AVALIACAO_SERVICE.priceLabel,
+        durationMinutes: DEFAULT_AVALIACAO_SERVICE.durationMinutes,
+        durationLabel: DEFAULT_AVALIACAO_SERVICE.durationLabel,
       });
     }
   }
@@ -706,6 +717,9 @@ export async function mirrorAgendaToFirestore(agenda: AgendaConfig): Promise<boo
       dateOverrides: agenda.dateOverrides,
       updatedAt: agenda.updatedAt,
     };
+    if (typeof agenda.whatsappPhone === 'string') {
+      payload.whatsappPhone = agenda.whatsappPhone;
+    }
     if (typeof agenda.whatsappFooterMessage === 'string') {
       payload.whatsappFooterMessage = agenda.whatsappFooterMessage;
     }

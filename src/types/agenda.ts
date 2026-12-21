@@ -36,9 +36,12 @@ export interface ReservedRange {
   durationMinutes: number;
 }
 
+export const DEFAULT_STUDIO_WHATSAPP_PHONE = '+351 935 820 772';
+
 export interface AgendaConfig {
   weeklySchedule: Record<string, WeekdaySchedule>;
   dateOverrides: Record<string, DateOverride>;
+  whatsappPhone?: string;
   whatsappFooterMessage?: string;
   updatedAt: string;
 }
@@ -91,7 +94,21 @@ export const DEFAULT_SLOTS = [
   '19:00',
 ];
 
+export const DEFAULT_AVALIACAO_SERVICE: ManagedService = {
+  id: 'avaliacao',
+  name: 'Avaliação personalizada',
+  category: 'Facial',
+  priceLabel: 'Sob consulta',
+  durationMinutes: 0,
+  durationLabel: 'Sob avaliação',
+  notes: 'Conversamos sobre seus objetivos e indicamos o protocolo ideal.',
+  description:
+    'Atendimento individualizado com Cléo Ribeiro no Porto para analisar sua pele ou objetivo corporal e montar um plano de tratamento sob medida.',
+  active: true,
+};
+
 export const DEFAULT_SERVICES: ManagedService[] = [
+  DEFAULT_AVALIACAO_SERVICE,
   {
     id: 'limpeza-cr-seda',
     name: 'Limpeza de Pele CR Seda',
@@ -667,17 +684,32 @@ export function summarizeSelectedServices(
 /**
  * Builds a WhatsApp click-to-chat URL handling Portuguese (+351) and Brazilian (+55) numbers gracefully.
  */
-export function buildWhatsAppHref(phone: string, message: string): string {
-  let digits = (phone || '').replace(/\D/g, '');
+export function normalizeWhatsappPhone(raw?: string): string {
+  let digits = (raw || '').replace(/\D/g, '');
   if (!digits) return '';
   if (digits.startsWith('00')) {
     digits = digits.slice(2);
   }
   if (digits.length === 9 && digits.startsWith('9')) {
     digits = `351${digits}`;
-  } else if ((digits.length === 10 || digits.length === 11) && !digits.startsWith('351') && !digits.startsWith('55')) {
+  } else if (
+    (digits.length === 10 || digits.length === 11) &&
+    !digits.startsWith('351') &&
+    !digits.startsWith('55')
+  ) {
     digits = `55${digits}`;
   }
+  return digits;
+}
+
+export function buildTelHref(raw?: string): string {
+  const digits = normalizeWhatsappPhone(raw || DEFAULT_STUDIO_WHATSAPP_PHONE);
+  return digits ? `tel:+${digits}` : 'tel:+351935820772';
+}
+
+export function buildWhatsAppHref(phone: string, message: string): string {
+  const digits = normalizeWhatsappPhone(phone);
+  if (!digits) return '';
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 

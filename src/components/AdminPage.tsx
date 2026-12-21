@@ -52,6 +52,7 @@ import {
 import {compressImageToSquareDataUrl} from '../lib/imageUpload';
 import {
   DEFAULT_SERVICES,
+  DEFAULT_STUDIO_WHATSAPP_PHONE,
   WEEKDAY_LABELS_PT,
   WEEKDAY_ORDER,
   buildBookingWhatsAppSummary,
@@ -264,6 +265,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
   const [editBookDuration, setEditBookDuration] = useState('');
   const [editBookNotes, setEditBookNotes] = useState('');
   const [editBookStatus, setEditBookStatus] = useState<BookingStatus>('pending');
+  const [whatsappPhoneDraft, setWhatsappPhoneDraft] = useState(DEFAULT_STUDIO_WHATSAPP_PHONE);
   const [whatsappFooterDraft, setWhatsappFooterDraft] = useState('');
   const [savingWhatsappFooter, setSavingWhatsappFooter] = useState(false);
   const [copiedBookingSummary, setCopiedBookingSummary] = useState(false);
@@ -314,6 +316,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
       try {
         const res = await fetchAdminAgenda(activeToken);
         setAgenda(res.agenda);
+        setWhatsappPhoneDraft(res.agenda.whatsappPhone || DEFAULT_STUDIO_WHATSAPP_PHONE);
         setWhatsappFooterDraft(res.agenda.whatsappFooterMessage || '');
         setServices(res.services || []);
         setBookings(res.bookings);
@@ -770,6 +773,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
       const res = await saveAdminAgenda(token, {
         weeklySchedule: agenda.weeklySchedule,
         dateOverrides: agenda.dateOverrides,
+        whatsappPhone: agenda.whatsappPhone,
         whatsappFooterMessage: agenda.whatsappFooterMessage,
       });
       setAgenda(res.agenda);
@@ -1031,15 +1035,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
     if (!token) return;
     setSavingWhatsappFooter(true);
     try {
-      const res = await saveAdminWhatsappMessage(token, whatsappFooterDraft.trim());
+      const res = await saveAdminWhatsappMessage(
+        token,
+        whatsappFooterDraft.trim(),
+        whatsappPhoneDraft.trim(),
+      );
       setAgenda(res.agenda);
+      setWhatsappPhoneDraft(res.agenda.whatsappPhone || DEFAULT_STUDIO_WHATSAPP_PHONE);
       setWhatsappFooterDraft(res.agenda.whatsappFooterMessage || '');
       if (res.firestoreSynced) {
-        showToast('success', 'Mensagem final do WhatsApp salva e ativa no site!');
+        showToast('success', 'Número e mensagem do WhatsApp salvos e ativos no site!');
       } else {
         showToast(
           'error',
-          'Mensagem salva neste painel, mas o Firebase recusou a gravação.',
+          'Configurações salvas neste painel, mas o Firebase recusou a gravação.',
         );
       }
     } catch (err) {
@@ -1050,7 +1059,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
           'error',
           err instanceof Error
             ? err.message
-            : 'Erro ao salvar a mensagem final do WhatsApp.',
+            : 'Erro ao salvar as configurações de WhatsApp.',
         );
       }
     } finally {
@@ -1082,17 +1091,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
 
   const handleEditBookingServiceChange = (newTreatmentId: string) => {
     setEditBookTreatmentId(newTreatmentId);
-    if (newTreatmentId === 'avaliacao') {
-      setEditBookTreatmentName('Avaliação personalizada');
-      setEditBookPriceMask('');
-      setEditBookDuration('Sob avaliação');
-      return;
-    }
     const found = services.find((s) => s.id === newTreatmentId);
     if (found) {
       setEditBookTreatmentName(found.name);
       setEditBookPriceMask(priceLabelToMaskInput(found.priceLabel));
       setEditBookDuration(found.durationLabel);
+      return;
+    }
+    if (newTreatmentId === 'avaliacao') {
+      setEditBookTreatmentName('Avaliação personalizada');
+      setEditBookPriceMask('');
+      setEditBookDuration('Sob avaliação');
     }
   };
 
@@ -2701,11 +2710,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3B6F6D] flex items-center gap-1.5">
                     <MessageCircle className="h-3.5 w-3.5 text-[#21A68E]" />
-                    <span>Mensagem final do WhatsApp</span>
+                    <span>WhatsApp do estúdio</span>
                   </p>
                   <p className="text-[12.5px] text-[#466F6D] mt-0.5">
-                    Esse texto aparece automaticamente no final do resumo que o cliente recebe no
-                    WhatsApp (ex.: orientações, política de cancelamento ou agradecimento).
+                    Configure o número que recebe e envia as mensagens no site e o texto exibido no
+                    final do resumo de agendamento.
                   </p>
                 </div>
                 <button
@@ -2715,20 +2724,51 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
                   className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1E6A68] hover:bg-[#2D9B93] disabled:opacity-60 px-4 py-2 text-[12.5px] font-medium text-white cursor-pointer shrink-0 transition-colors"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  <span>{savingWhatsappFooter ? 'Salvando…' : 'Salvar mensagem'}</span>
+                  <span>{savingWhatsappFooter ? 'Salvando…' : 'Salvar WhatsApp'}</span>
                 </button>
               </div>
-              <textarea
-                rows={3}
-                maxLength={600}
-                value={whatsappFooterDraft}
-                onChange={(e) => setWhatsappFooterDraft(e.target.value)}
-                placeholder="Ex.: Obrigada pela preferência! Em caso de remarcação, pedimos que avise com pelo menos 24h de antecedência."
-                className="w-full rounded-[12px] bg-white border border-[#CFDCDC] px-3.5 py-2.5 text-[13.5px] text-[#1E6A68] placeholder:text-[#7A9C9A] focus:border-[#2D9B93] focus:outline-none resize-none"
-              />
-              <p className="text-[11px] text-[#5B817F] text-right tabular-nums">
-                {whatsappFooterDraft.length}/600 caracteres
-              </p>
+              <div>
+                <label
+                  htmlFor="admin-whatsapp-phone"
+                  className="flex items-center gap-1.5 text-[12px] font-medium text-[#1E6A68] mb-1"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#21A68E]" />
+                  <span>Celular / WhatsApp (com código do país e DDD)</span>
+                </label>
+                <input
+                  id="admin-whatsapp-phone"
+                  type="tel"
+                  maxLength={40}
+                  value={whatsappPhoneDraft}
+                  onChange={(e) => setWhatsappPhoneDraft(e.target.value)}
+                  placeholder="+351 935 820 772"
+                  className="w-full sm:max-w-[320px] rounded-[12px] bg-white border border-[#CFDCDC] px-3.5 py-2 text-[13.5px] text-[#1E6A68] placeholder:text-[#7A9C9A] focus:border-[#2D9B93] focus:outline-none tabular-nums"
+                />
+                <p className="mt-1 text-[11px] text-[#5B817F]">
+                  Ex.: +351 935 820 772 (Portugal) ou +55 19 99747-4575 (Brasil). Atualizado nos
+                  botões do site, no link na bio e nos agendamentos.
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="admin-whatsapp-footer"
+                  className="block text-[12px] font-medium text-[#1E6A68] mb-1"
+                >
+                  Mensagem final do resumo no WhatsApp
+                </label>
+                <textarea
+                  id="admin-whatsapp-footer"
+                  rows={3}
+                  maxLength={600}
+                  value={whatsappFooterDraft}
+                  onChange={(e) => setWhatsappFooterDraft(e.target.value)}
+                  placeholder="Ex.: Obrigada pela preferência! Em caso de remarcação, pedimos que avise com pelo menos 24h de antecedência."
+                  className="w-full rounded-[12px] bg-white border border-[#CFDCDC] px-3.5 py-2.5 text-[13.5px] text-[#1E6A68] placeholder:text-[#7A9C9A] focus:border-[#2D9B93] focus:outline-none resize-none"
+                />
+                <p className="text-[11px] text-[#5B817F] text-right tabular-nums">
+                  {whatsappFooterDraft.length}/600 caracteres
+                </p>
+              </div>
             </div>
 
             {bookingsView === 'calendar' ? (
@@ -3267,7 +3307,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
                       onChange={(e) => handleEditBookingServiceChange(e.target.value)}
                       className="w-full rounded-[10px] border border-[#CFDCDC] bg-white px-3 py-2 text-[13.5px] text-[#1E6A68] focus:border-[#2D9B93] focus:outline-none"
                     >
-                      <option value="avaliacao">Avaliação personalizada</option>
+                      {!services.some((s) => s.id === 'avaliacao') && (
+                        <option value="avaliacao">Avaliação personalizada</option>
+                      )}
                       {services.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name} ({s.durationLabel} · {displayPriceLabel(s.priceLabel)})

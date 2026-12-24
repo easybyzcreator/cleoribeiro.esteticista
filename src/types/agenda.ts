@@ -620,6 +620,27 @@ export function parsePriceToNumber(priceLabel: string | undefined): number | nul
   return parsed;
 }
 
+export function calculateDepositSummary(
+  knownPriceTotal: number,
+  hasConsultPrice: boolean,
+): {
+  depositAmount: number;
+  depositLabel: string;
+} {
+  if (!Number.isFinite(knownPriceTotal) || knownPriceTotal <= 0) {
+    return {depositAmount: 0, depositLabel: 'A combinar no WhatsApp'};
+  }
+  const depositAmount = Math.round(knownPriceTotal * 50) / 100;
+  const formatted = depositAmount.toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return {
+    depositAmount,
+    depositLabel: hasConsultPrice ? `€ ${formatted} + a combinar` : `€ ${formatted}`,
+  };
+}
+
 /**
  * Sums durations and prices for one or more selected services.
  */
@@ -633,6 +654,8 @@ export function summarizeSelectedServices(
   knownPriceTotal: number;
   hasConsultPrice: boolean;
   priceLabel: string;
+  depositAmount: number;
+  depositLabel: string;
 } {
   let totalMinutes = 0;
   let hasConsultDuration = false;
@@ -670,6 +693,8 @@ export function summarizeSelectedServices(
     priceLabel = hasConsultPrice ? `€ ${formatted} + sob consulta` : `€ ${formatted}`;
   }
 
+  const {depositAmount, depositLabel} = calculateDepositSummary(knownPriceTotal, hasConsultPrice);
+
   return {
     count: services.length,
     totalMinutes,
@@ -678,6 +703,8 @@ export function summarizeSelectedServices(
     knownPriceTotal,
     hasConsultPrice,
     priceLabel,
+    depositAmount,
+    depositLabel,
   };
 }
 
@@ -725,6 +752,7 @@ export interface WhatsAppSummaryParams {
   services: Array<{name: string; durationLabel: string; priceLabel: string}>;
   durationLabel: string;
   priceLabel: string;
+  depositLabel?: string;
   notes?: string;
   footerMessage?: string;
 }
@@ -736,6 +764,28 @@ export function buildBookingWhatsAppSummary(params: WhatsAppSummaryParams): stri
   const timeText = params.endTime
     ? `${params.time} (término previsto às ${params.endTime})`
     : params.time;
+
+  let resolvedDepositLabel = params.depositLabel?.trim() || '';
+  if (!resolvedDepositLabel) {
+    let knownTotal = 0;
+    let hasConsult = false;
+    for (const s of params.services) {
+      const price = parsePriceToNumber(s.priceLabel);
+      if (price !== null) {
+        knownTotal += price;
+      } else {
+        hasConsult = true;
+      }
+    }
+    if (knownTotal <= 0) {
+      const fallbackTotal = parsePriceToNumber(params.priceLabel);
+      if (fallbackTotal !== null) {
+        knownTotal = fallbackTotal;
+        hasConsult = /sob\s+consulta|a\s+combinar/i.test(params.priceLabel);
+      }
+    }
+    resolvedDepositLabel = calculateDepositSummary(knownTotal, hasConsult).depositLabel;
+  }
 
   const clientLines = [
     `*--- Dados do Cliente ---*`,
@@ -759,6 +809,7 @@ export function buildBookingWhatsAppSummary(params: WhatsAppSummaryParams): stri
     [
       `*Tempo total estimado:* ${params.durationLabel}`,
       `*Valor total estimado:* ${params.priceLabel}`,
+      `*Sinal para confirmar (50% MB WAY):* ${resolvedDepositLabel}`,
     ].join('\n'),
     `*Endereço:* ${params.address}`,
   ];

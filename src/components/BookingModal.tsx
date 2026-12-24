@@ -464,6 +464,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         })),
         durationLabel: selectionSummary.durationLabel,
         priceLabel: selectionSummary.priceLabel,
+        depositLabel: selectionSummary.depositLabel,
         notes,
         footerMessage: agenda.whatsappFooterMessage,
       }),
@@ -558,22 +559,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </ul>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 border-b border-[#E3ECEB] pb-3">
-                      <div>
-                        <p className="text-[11px] uppercase tracking-[0.08em] text-[#5B817F]">
-                          Tempo total
-                        </p>
-                        <p className="font-semibold tabular-nums">
-                          {selectionSummary.durationLabel}
-                        </p>
+                    <div className="space-y-2.5 border-b border-[#E3ECEB] pb-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="text-[11px] uppercase tracking-[0.08em] text-[#5B817F]">
+                            Tempo total
+                          </p>
+                          <p className="font-semibold tabular-nums">
+                            {selectionSummary.durationLabel}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[11px] uppercase tracking-[0.08em] text-[#5B817F]">
+                            Valor total
+                          </p>
+                          <p className="font-bold text-[15.5px] tabular-nums">
+                            {selectionSummary.priceLabel}
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-[11px] uppercase tracking-[0.08em] text-[#5B817F]">
-                          Valor total
-                        </p>
-                        <p className="font-bold text-[15.5px] tabular-nums">
-                          {selectionSummary.priceLabel}
-                        </p>
+                      <div className="rounded-[12px] bg-[#E3F2EF] border border-[#9ECFC8] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                        <span className="font-medium text-[#275E5C]">
+                          Sinal para confirmar (50% MB WAY)
+                        </span>
+                        <span className="font-bold text-[#1E6A68] tabular-nums">
+                          {selectionSummary.depositLabel}
+                        </span>
                       </div>
                     </div>
 
@@ -658,6 +669,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </h3>
                     <p className="mt-1.5 text-[14px] text-[#3B6F6D]">
                       Escolha o que deseja, o dia no calendário e o melhor horário.
+                    </p>
+                    <p className="mt-3 rounded-[12px] bg-[#E3F2EF] border border-[#9ECFC8] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#1E6A68]">
+                      <strong className="font-semibold">Sinal de 50% (MB WAY):</strong> para
+                      confirmar o agendamento é necessário o pagamento de 50% do valor. O número de
+                      telemóvel será enviado junto com a mensagem de confirmação no WhatsApp ao
+                      concluir.
                     </p>
                   </div>
 
@@ -1172,16 +1189,30 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           </li>
                         ))}
                       </ul>
-                      <div className="border-t border-[#E3ECEB] pt-2.5 flex items-center justify-between gap-3 text-[14px]">
-                        <span className="text-[#3B6F6D]">
-                          Tempo total:{' '}
-                          <strong className="text-[#1E6A68] tabular-nums">
-                            {selectionSummary.durationLabel}
+                      <div className="border-t border-[#E3ECEB] pt-2.5 space-y-2">
+                        <div className="flex items-center justify-between gap-3 text-[14px]">
+                          <span className="text-[#3B6F6D]">
+                            Tempo total:{' '}
+                            <strong className="text-[#1E6A68] tabular-nums">
+                              {selectionSummary.durationLabel}
+                            </strong>
+                          </span>
+                          <span className="text-[#1E6A68] font-bold text-[16px] tabular-nums">
+                            {selectionSummary.priceLabel}
+                          </span>
+                        </div>
+                        <div className="rounded-[12px] bg-[#E3F2EF] border border-[#9ECFC8] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                          <span className="text-[#275E5C] font-medium">
+                            Sinal para confirmar (50% MB WAY)
+                          </span>
+                          <strong className="text-[#1E6A68] font-bold text-[15px] tabular-nums">
+                            {selectionSummary.depositLabel}
                           </strong>
-                        </span>
-                        <span className="text-[#1E6A68] font-bold text-[16px] tabular-nums">
-                          {selectionSummary.priceLabel}
-                        </span>
+                        </div>
+                        <p className="text-[11px] text-[#5B817F]">
+                          O número MB WAY será enviado na mensagem de confirmação no WhatsApp ao
+                          concluir o agendamento.
+                        </p>
                       </div>
                     </div>
                   )}

@@ -117,13 +117,20 @@ export interface FaqItem {
   answer: string;
 }
 
+export interface FormacaoItem {
+  id: string;
+  title: string;
+  duration: string;
+  description: string;
+  highlights: string[];
+}
+
 export const SITE_META = {
   brandName: 'Cléo Ribeiro',
   roleTitle: 'Esteticista e Formadora',
   tagline: 'Especialista em transformação e autoestima',
   slogan: 'Viva essa experiência aqui',
-  logoUrl:
-    'https://raw.githubusercontent.com/easybyzcreator/imagens/1914bc0d3bcf8d23289f5fa865b1e1ccaefe2013/logo%20cleo%20ribeiro.jpeg',
+  logoUrl: '/src/assets/images/logo_cleo_ribeiro.jpg',
   phoneDisplay: '935 820 772',
   phoneInternational: '(+351) 935 820 772',
   phoneHref: 'tel:+351935820772',
@@ -141,8 +148,7 @@ export const SITE_META = {
     'https://www.google.com/maps/dir/?api=1&destination=Rua+de+Santa+Catarina+1500,+4000-498+Porto,+Portugal',
   hours: 'Mediante agendamento · Porto',
   licensedNote: '© 2026 Cléo Ribeiro · Estética Facial e Corporal · Porto, Portugal.',
-  heroImageUrl:
-    'https://raw.githubusercontent.com/easybyzcreator/imagens/1914bc0d3bcf8d23289f5fa865b1e1ccaefe2013/cleo%20ribeiro%20-%20portugal%20-%20capa%20site.jpg',
+  heroImageUrl: '/src/assets/images/hero_cleo_capa.jpg',
   feesImageUrl: '',
   contactImageUrl: '',
   officeRoomImageUrl: '/src/assets/images/expect_studio_porto_1797798815212.jpg',
@@ -150,8 +156,7 @@ export const SITE_META = {
     name: 'Cléo Ribeiro',
     role: 'Esteticista e Formadora · +23 anos de experiência',
     note: 'Atendimento e acompanhamento feitos pessoalmente por Cléo Ribeiro.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/cleo%20ribeiro.jpeg',
+    imageUrl: '/src/assets/images/cleo_ribeiro_portrait.jpg',
     initials: 'CR',
     tone: 'card-deep' as EditorialTone,
   },
@@ -160,6 +165,7 @@ export const SITE_META = {
 export const NAV_LINKS = [
   {label: 'Tratamentos', href: '#therapists'},
   {label: 'Serviços', href: '#services'},
+  {label: 'Formações', href: '#formacoes'},
   {label: 'Valores', href: '#fees'},
   {label: 'Sobre', href: '#approach'},
   {label: 'Dicas', href: '#journal'},
@@ -231,8 +237,7 @@ export const TREATMENTS: TreatmentItem[] = [
     ],
     recommendedFor: 'Quem busca uma pele limpa, luminosa e renovada sem desconforto.',
     isSignature: true,
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Limpeza%20de%20Pele%20CR%20SEDA%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_limpeza_cr_seda.jpg',
     tone: 'card-teal-1',
     initials: 'CS',
   },
@@ -255,8 +260,7 @@ export const TREATMENTS: TreatmentItem[] = [
     ],
     recommendedFor: 'Quem deseja suavizar estrias de forma natural, segura e sem camuflagem.',
     isSignature: true,
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/tratamente%20de%20estrias%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_perfect_stril.jpg',
     tone: 'card-deep',
     initials: 'PS',
   },
@@ -279,8 +283,7 @@ export const TREATMENTS: TreatmentItem[] = [
     ],
     recommendedFor: 'Retenção de líquidos, inchaço, sensação de peso e definição corporal.',
     isSignature: true,
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/M%C3%A9todo%20Renata%20Fran%C3%A7a%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_drenagem_renata.jpg',
     tone: 'card-sage-1',
     initials: 'RF',
   },
@@ -301,8 +304,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Potencializa hidratação e acabamento da maquilhagem',
     ],
     recommendedFor: 'Peles opacas que precisam de renovação suave e viço.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Dermaplaning%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_dermaplaning.jpg',
     tone: 'card-aqua',
     initials: 'DP',
   },
@@ -323,8 +325,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Sensação duradoura de frescor',
     ],
     recommendedFor: 'Manutenção periódica da saúde facial.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Limpeza%20de%20pele%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_limpeza_tradicional.jpg',
     tone: 'card-mist',
     initials: 'LT',
   },
@@ -345,8 +346,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Ideal antes de eventos ou como cuidado regular',
     ],
     recommendedFor: 'Peles desidratadas, cansadas ou sem luminosidade.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Silk%20Skin%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_silk_skin.jpg',
     tone: 'card-teal-2',
     initials: 'SS',
   },
@@ -367,8 +367,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Sessão confortável sem tempo de recuperação',
     ],
     recommendedFor: 'Quem deseja mais firmeza e contorno facial.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Radio%20Frequ%C3%AAncia%20facial%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_radiofreq_facial.jpg',
     tone: 'card-sage-2',
     initials: 'RF',
   },
@@ -389,8 +388,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Efeito hidratado e suave',
     ],
     recommendedFor: 'Lábios ressecados ou com linhas finas de desidratação.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Hidra%20Gloss%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_hidra_gloss.jpg',
     tone: 'card-sand',
     initials: 'HG',
   },
@@ -411,8 +409,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Acabamento leve e elegante',
     ],
     recommendedFor: 'Quem procura um olhar mais definido sem extensões.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Lash%20Lifting%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_lash_lifting.jpg',
     tone: 'card-aqua',
     initials: 'LL',
   },
@@ -433,8 +430,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Efeito calmante e restaurador',
     ],
     recommendedFor: 'Inchaço, cansaço físico e cuidados de bem-estar.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Depila%C3%A7%C3%A3o%20a%20cera.jpeg',
+    imageUrl: '/src/assets/images/t_drenagem_linfatica.jpg',
     tone: 'card-mist',
     initials: 'DL',
   },
@@ -455,8 +451,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Atendimento ágil e higiénico',
     ],
     recommendedFor: 'Quem procura praticidade semanal e toque macio.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Depila%C3%A7%C3%A3o%20a%20cera%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_depilacao_cera.jpg',
     tone: 'card-sand',
     initials: 'DC',
   },
@@ -477,8 +472,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Potencializa resultados quando combinado',
     ],
     recommendedFor: 'Quem deseja reforçar a tonicidade muscular e o contorno.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Eletroestimula%C3%A7%C3%A3o%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_eletroestimulacao.jpg',
     tone: 'card-teal-2',
     initials: 'EE',
   },
@@ -499,8 +493,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Procedimento não invasivo',
     ],
     recommendedFor: 'Firmeza cutânea e cuidado pós-variações de peso.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/R%C3%A1dio%20Frequ%C3%AAncia%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_radiofreq_corporal.jpg',
     tone: 'card-teal-1',
     initials: 'RC',
   },
@@ -521,8 +514,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Integra-se facilmente à drenagem',
     ],
     recommendedFor: 'Definição de medidas e protocolos corporais personalizados.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Lipocavita%C3%A7%C3%A3o%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_lipocavitacao.jpg',
     tone: 'card-sage-2',
     initials: 'LC',
   },
@@ -543,8 +535,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Pode ser combinada com radiofrequência ou drenagem',
     ],
     recommendedFor: 'Realce, contorno e tonicidade na região dos glúteos.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Massagem%20Turbinada%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_massagem_turbinada.jpg',
     tone: 'card-deep',
     initials: 'MT',
   },
@@ -565,8 +556,7 @@ export const TREATMENTS: TreatmentItem[] = [
       'Ideal para diferentes zonas corporais',
     ],
     recommendedFor: 'Quem busca liberdade e praticidade no dia a dia.',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Depila%C3%A7%C3%A3o%20a%20laser%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/t_depilacao_laser.jpg',
     tone: 'card-teal-1',
     initials: 'DL',
   },
@@ -659,8 +649,7 @@ export const SERVICES: ServiceCategoryCard[] = [
     ],
     idealFor: 'Cravos, opacidade, firmeza facial, hidratação labial e realce do olhar.',
     tone: 'teal-mist',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Est%C3%A9tica%20facial%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/s_estetica_facial.jpg',
   },
   {
     id: 'corporal',
@@ -682,8 +671,7 @@ export const SERVICES: ServiceCategoryCard[] = [
     ],
     idealFor: 'Retenção de líquidos, estrias, contorno corporal, glúteos e depilação.',
     tone: 'deep-petrol',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/Est%C3%A9tica%20corporal%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/s_estetica_corporal.jpg',
   },
 ];
 
@@ -788,8 +776,7 @@ export const HOW_IT_STARTS: HowItStartsStep[] = [
     description:
       'Envie uma mensagem pelo formulário ou WhatsApp contando o que gostaria de cuidar no rosto ou no corpo.',
     tone: 'sage-spa',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/cleo%20ribeiro.jpeg',
+    imageUrl: '/src/assets/images/cleo_ribeiro_portrait.jpg',
   },
   {
     number: '02',
@@ -798,8 +785,7 @@ export const HOW_IT_STARTS: HowItStartsStep[] = [
     description:
       'Com base em mais de 23 anos de experiência, indico os tratamentos ideais para o seu caso, fase e rotina.',
     tone: 'teal-mist',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/protocolo%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/step_02_protocolo.jpg',
   },
   {
     number: '03',
@@ -931,8 +917,7 @@ export const VOICE_CARDS: VoiceCard[] = [
     summary:
       'Desenvolvido pessoalmente pela Cléo, o método CR Seda remove cravos sem dor, sem aparelhos e com produtos naturais — seguro inclusive para gestantes.',
     tone: 'card-teal-1',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/cleo%20ribeiro.jpeg',
+    imageUrl: '/src/assets/images/cleo_ribeiro_portrait.jpg',
   },
   {
     id: 'voice-inverno',
@@ -956,8 +941,7 @@ export const VOICE_CARDS: VoiceCard[] = [
     summary:
       'No protocolo Perfect Stril conseguimos melhorar até 90% a aparência, profundidade e cor das estrias, sem pigmentos.',
     tone: 'card-deep',
-    imageUrl:
-      'https://raw.githubusercontent.com/easybyzcreator/cleoribeiro.esteticista/b89f7b66aa7d26364f2a88bce80eb405265d8df7/estrias%20-%20cleo.jpeg',
+    imageUrl: '/src/assets/images/voice_estrias.jpg',
   },
   {
     id: 'voice-drenagem',
@@ -1087,9 +1071,80 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
+export const FORMACOES_CONTENT: {
+  eyebrow: string;
+  titleLead: string;
+  titleItalic: string;
+  subtitle: string;
+  certBadge: string;
+  scheduleNote: string;
+  footnote: string;
+  imageUrl: string;
+  items: FormacaoItem[];
+} = {
+  eyebrow: 'FORMAÇÕES PROFISSIONAIS',
+  titleLead: 'Formações presenciais',
+  titleItalic: 'com prática real.',
+  subtitle:
+    'Aulas individuais no Porto conduzidas pessoalmente por Cléo Ribeiro — teoria clara, prática orientada e certificação no final.',
+  certBadge: 'Formadora certificada — CCP (Certificado de Competências Pedagógicas)',
+  scheduleNote: 'Aulas individuais · Não tem datas certas, mediante marcações',
+  footnote:
+    'Todas as formações são teórico-práticas e incluem apostila (manual) e diploma no final.',
+  imageUrl: '/src/assets/images/formacao_cr_seda.jpg',
+  items: [
+    {
+      id: 'limpeza-de-pele',
+      title: 'Formação de Limpeza de Pele',
+      duration: '16 horas',
+      description:
+        'Aprenda duas técnicas de limpeza de pele: a técnica tradicional e o método CR Seda, desenvolvido por Cléo Ribeiro. Formação teórico-prática, com treino em modelos reais, para sair pronta a trabalhar.',
+      highlights: [
+        'Duração: 16 horas',
+        'Inclui: apostila (manual) e diploma no final',
+      ],
+    },
+    {
+      id: 'drenagem-linfatica',
+      title: 'Formação de Drenagem Linfática',
+      duration: '2 dias — 16 horas',
+      description:
+        'Formação teórico-prática de drenagem linfática manual, com treino completo da técnica e da sequência de manobras. Ideal para quem quer trabalhar bem-estar, retenção de líquidos e pós-operatório.',
+      highlights: [
+        'Duração: 2 dias — 16 horas',
+        'Inclui: apostila (manual) e diploma no final',
+      ],
+    },
+    {
+      id: 'massagem-modeladora',
+      title: 'Formação de Massagem Modeladora',
+      duration: '2 dias — 16 horas',
+      description:
+        'Aprenda as técnicas de massagem modeladora para modelar o corpo e melhorar o contorno corporal. Formação teórico-prática, com treino das manobras passo a passo.',
+      highlights: [
+        'Duração: 2 dias — 16 horas',
+        'Inclui: apostila (manual) e diploma no final',
+        'Formadora certificada — CCP (Certificado de Competências Pedagógicas)',
+      ],
+    },
+    {
+      id: 'depilacao-a-cera',
+      title: 'Formação de Depilação a Cera',
+      duration: '16 horas',
+      description:
+        'Formação teórico-prática de depilação a cera, com as técnicas e os cuidados para um serviço seguro, higiénico e com bom acabamento, em todas as zonas do corpo.',
+      highlights: [
+        'Duração: 16 horas',
+        'Inclui: apostila (manual) e diploma no final',
+      ],
+    },
+  ],
+};
+
 export const FOOTER_LINKS = {
   practice: [
     {label: 'Tratamentos', href: '#therapists'},
+    {label: 'Formações', href: '#formacoes'},
     {label: 'Sobre a Cléo', href: '#approach'},
     {label: 'Valores & Marcações', href: '#fees'},
     {label: 'Dicas', href: '#journal'},

@@ -8,6 +8,7 @@ import {ExpectSection} from './components/ExpectSection';
 import {FaqSection} from './components/FaqSection';
 import {FeesSection} from './components/FeesSection';
 import {Footer} from './components/Footer';
+import {FormacoesSection} from './components/FormacoesSection';
 import {HeroSection} from './components/HeroSection';
 import {HowItStartsSection} from './components/HowItStartsSection';
 import {JournalSection} from './components/JournalSection';
@@ -168,6 +169,7 @@ export default function App() {
         <ConcernsSection onSelectConcern={setSelectedConcern} />
         <ServicesSection onSelectService={setSelectedService} />
         <MethodsSection onSelectTreatment={setSelectedTreatment} />
+        <FormacoesSection />
         <HowItStartsSection />
         <ExpectSection />
         <FeesSection liveServices={liveServices} />

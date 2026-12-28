@@ -7,10 +7,10 @@ interface LogoMarkProps {
   className?: string;
 }
 
-const LOCAL_LOGO_FALLBACK = '/assets/aistudio/image_23df435d.png';
+const LOCAL_LOGO_FALLBACK = '/src/assets/images/logo_cleo_ribeiro.jpg';
 
 /**
- * Logo oficial da Cléo Ribeiro via GitHub raw, com fallback local automático.
+ * Logo oficial da Cléo Ribeiro hospedado localmente para carregamento imediato.
  */
 export const LogoMark: React.FC<LogoMarkProps> = ({
   variant = 'dark',
@@ -37,7 +37,7 @@ export const LogoMark: React.FC<LogoMarkProps> = ({
           alt="Cléo Ribeiro - esteticista e formadora"
           referrerPolicy="no-referrer"
           onError={handleError}
-          className="h-full w-full object-cover scale-[1.14] rounded-full"
+          className="h-full w-full object-contain object-center p-[2px] rounded-full"
         />
       </span>
     );
@@ -55,7 +55,7 @@ export const LogoMark: React.FC<LogoMarkProps> = ({
           alt="Cléo Ribeiro - esteticista e formadora"
           referrerPolicy="no-referrer"
           onError={handleError}
-          className="h-full w-full object-cover scale-[1.14] rounded-full"
+          className="h-full w-full object-contain object-center p-[2px] rounded-full"
         />
       </span>
       <span className="font-serif text-[21px] leading-none font-medium text-[#1E6A68] hidden sm:inline">

@@ -3,7 +3,9 @@ import {
   ArrowRight,
   ArrowUp,
   Award,
+  CalendarCheck,
   Check,
+  Clock,
   Globe,
   Instagram,
   MapPin,
@@ -15,8 +17,9 @@ import {
   Heart,
   Droplets,
 } from 'lucide-react';
-import {SITE_META} from '../data/siteContent';
+import {FORMACOES_CONTENT, SITE_META} from '../data/siteContent';
 import {useStudioWhatsapp} from '../hooks/useStudioWhatsapp';
+import {DEFAULT_STUDIO_WHATSAPP_PHONE, buildWhatsAppHref} from '../types/agenda';
 
 interface LinksBioPageProps {
   onBackToSite: () => void;
@@ -297,6 +300,97 @@ export const LinksBioPage: React.FC<LinksBioPageProps> = ({
               </div>
             ))}
           </div>
+        </section>
+
+        {/* Formações Section */}
+        <section className="px-5 py-7 border-t border-[#E6EFEE] space-y-5">
+          <div className="text-center space-y-1">
+            <h2 className="font-serif text-[32px] leading-none font-normal text-[#1E6A68]">
+              Formações
+            </h2>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#2D9B93]">
+              Aulas individuais · Porto
+            </p>
+          </div>
+
+          <div className="relative rounded-[20px] overflow-hidden w-full aspect-[3/4] bg-[#154E4C] border border-[#D2DEDD]">
+            <img
+              src={FORMACOES_CONTENT.imageUrl}
+              alt="Formação presencial com Cléo Ribeiro"
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover object-top"
+            />
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(180deg, transparent 58%, rgba(14,50,48,0.84) 100%)',
+              }}
+            />
+            <div className="absolute inset-x-4 bottom-4 text-[#F4F7F6] space-y-1">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#BFE5E0]">
+                <CalendarCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{FORMACOES_CONTENT.scheduleNote}</span>
+              </p>
+              <p className="inline-flex items-center gap-1.5 text-[11px] text-[#DCE9E8]">
+                <Award className="h-3.5 w-3.5 shrink-0 text-[#9AD4CE]" aria-hidden="true" />
+                <span>Formadora certificada — CCP</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {FORMACOES_CONTENT.items.map((item) => {
+              const targetPhone = studioWhatsapp.phoneDisplay || DEFAULT_STUDIO_WHATSAPP_PHONE;
+              const waMsg = `Olá Cléo! Estava no Instagram e tenho interesse na ${item.title}. Poderia me passar mais informações sobre valores e marcação?`;
+              const waHref = buildWhatsAppHref(targetPhone, waMsg);
+
+              return (
+                <article
+                  key={item.id}
+                  className="rounded-[18px] bg-[#F4F7F6] border border-[#DCE7E6] p-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#2D9B93]">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="tabular-nums">{item.duration}</span>
+                    </span>
+                    <span className="text-[#5B817F]">Individual</span>
+                  </div>
+                  <h3 className="font-serif text-[21px] leading-tight font-semibold text-[#1E6A68]">
+                    {item.title}
+                  </h3>
+                  <p className="text-[12.5px] leading-relaxed text-[#3B6F6D]">
+                    {item.description}
+                  </p>
+                  <ul className="space-y-1 text-[11.5px] text-[#1E6A68] pt-1">
+                    {item.highlights.map((h) => (
+                      <li key={h} className="flex items-start gap-1.5">
+                        <Check
+                          className="h-3.5 w-3.5 shrink-0 text-[#21A68E] mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1E6A68] hover:bg-[#21A68E] text-white px-4 py-2.5 text-[12.5px] font-semibold transition-colors"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Tenho interesse</span>
+                  </a>
+                </article>
+              );
+            })}
+          </div>
+
+          <p className="text-center text-[11.5px] leading-relaxed text-[#5B817F]">
+            {FORMACOES_CONTENT.footnote}
+          </p>
         </section>
 
         {/* Secondary CTA Card */}

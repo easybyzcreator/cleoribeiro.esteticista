@@ -104,17 +104,17 @@ export const MediaSlot: React.FC<MediaSlotProps> = ({
   children,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const [retried, setRetried] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     setImgFailed(false);
-    setRetried(false);
+    setRetryCount(0);
   }, [src]);
 
   const trimmedSrc = src?.trim() || '';
   const resolvedSrc =
-    trimmedSrc && retried
-      ? `${trimmedSrc}${trimmedSrc.includes('?') ? '&' : '?'}retry=1`
+    trimmedSrc && retryCount > 0
+      ? `${trimmedSrc}${trimmedSrc.includes('?') ? '&' : '?'}retry=${retryCount}`
       : trimmedSrc;
   const showRealImage = Boolean(resolvedSrc && !imgFailed);
   const palette = TONE_PALETTES[tone];
@@ -124,9 +124,25 @@ export const MediaSlot: React.FC<MediaSlotProps> = ({
   const resolvedFit = hasObjectFit ? '' : 'object-cover';
   const resolvedPos = hasObjectPos ? '' : variant === 'avatar' ? 'object-top' : '';
 
+  const retryTimerRef = React.useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current);
+      }
+    };
+  }, [src]);
+
   const handleImgError = () => {
-    if (!retried && /^https?:\/\//i.test(trimmedSrc)) {
-      setRetried(true);
+    if (retryCount < 2 && /^https?:\/\//i.test(trimmedSrc)) {
+      const nextRetry = retryCount + 1;
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current);
+      }
+      retryTimerRef.current = window.setTimeout(() => {
+        setRetryCount(nextRetry);
+      }, 350 * nextRetry);
     } else {
       setImgFailed(true);
     }

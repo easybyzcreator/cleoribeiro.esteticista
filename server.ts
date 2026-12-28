@@ -139,6 +139,17 @@ const DEFAULT_AVALIACAO_SERVICE: ManagedService = {
   active: true,
 };
 
+const DEFAULT_DEPILACAO_LASER_SERVICE: ManagedService = {
+  id: 'depilacao-laser',
+  name: 'Depilação a Laser',
+  category: 'Corporal',
+  priceLabel: 'Sob consulta',
+  durationMinutes: 30,
+  durationLabel: '30 min',
+  notes: 'Redução progressiva e duradoura dos pelos',
+  active: true,
+};
+
 const DEFAULT_SERVICES: ManagedService[] = [
   DEFAULT_AVALIACAO_SERVICE,
   {
@@ -291,6 +302,7 @@ const DEFAULT_SERVICES: ManagedService[] = [
     notes: 'Modelagem, firmeza e realce da região dos glúteos',
     active: true,
   },
+  DEFAULT_DEPILACAO_LASER_SERVICE,
 ];
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -561,9 +573,12 @@ function ensureStore(): StoreData {
         Array.isArray(parsed.services) && parsed.services.length > 0
           ? parsed.services
           : DEFAULT_SERVICES.map((s) => ({...s}));
-      const services = loadedServices.some((s) => s.id === 'avaliacao')
+      const withAvaliacao = loadedServices.some((s) => s.id === 'avaliacao')
         ? loadedServices
         : [{...DEFAULT_AVALIACAO_SERVICE}, ...loadedServices];
+      const services = withAvaliacao.some((s) => s.id === 'depilacao-laser')
+        ? withAvaliacao
+        : [...withAvaliacao, {...DEFAULT_DEPILACAO_LASER_SERVICE}];
 
       return {
         adminUsername:

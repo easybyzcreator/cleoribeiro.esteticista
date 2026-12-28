@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import type {EditorialTone} from '../data/siteContent';
 
 interface MediaSlotProps {
@@ -104,8 +104,33 @@ export const MediaSlot: React.FC<MediaSlotProps> = ({
   children,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const showRealImage = Boolean(src && src.trim().length > 0 && !imgFailed);
+  const [retried, setRetried] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+    setRetried(false);
+  }, [src]);
+
+  const trimmedSrc = src?.trim() || '';
+  const resolvedSrc =
+    trimmedSrc && retried
+      ? `${trimmedSrc}${trimmedSrc.includes('?') ? '&' : '?'}retry=1`
+      : trimmedSrc;
+  const showRealImage = Boolean(resolvedSrc && !imgFailed);
   const palette = TONE_PALETTES[tone];
+
+  const hasObjectFit = /\bobject-(cover|contain|fill|none|scale-down)\b/.test(imgClassName);
+  const hasObjectPos = /\bobject-(top|bottom|center|left|right|\[)/.test(imgClassName);
+  const resolvedFit = hasObjectFit ? '' : 'object-cover';
+  const resolvedPos = hasObjectPos ? '' : variant === 'avatar' ? 'object-top' : '';
+
+  const handleImgError = () => {
+    if (!retried && /^https?:\/\//i.test(trimmedSrc)) {
+      setRetried(true);
+    } else {
+      setImgFailed(true);
+    }
+  };
 
   return (
     <div
@@ -116,12 +141,12 @@ export const MediaSlot: React.FC<MediaSlotProps> = ({
     >
       {showRealImage ? (
         <img
-          src={src}
+          src={resolvedSrc}
           alt={alt}
           referrerPolicy="no-referrer"
           loading={variant === 'avatar' ? 'lazy' : 'eager'}
-          onError={() => setImgFailed(true)}
-          className={`absolute inset-0 h-full w-full object-cover ${imgClassName}`}
+          onError={handleImgError}
+          className={`absolute inset-0 h-full w-full ${resolvedFit} ${resolvedPos} ${imgClassName}`.trim()}
         />
       ) : (
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">

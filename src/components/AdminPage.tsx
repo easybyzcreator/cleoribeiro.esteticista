@@ -78,6 +78,7 @@ import {
   type ManagedService,
 } from '../types/agenda';
 import {AdminQrCodesTab} from './AdminQrCodesTab';
+import {MediaSlot} from './MediaSlot';
 import {Modal} from './Modal';
 
 interface AdminPageProps {
@@ -2555,20 +2556,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({onBackToSite}) => {
                     } ${editingServiceId === svc.id ? 'bg-[#F0F7F5] -mx-3 px-3 rounded-[14px]' : ''}`}
                   >
                     <div className="flex items-start gap-3.5 min-w-0">
-                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[12px] border border-[#D2DEDD] bg-[#E8EFEE] flex items-center justify-center">
-                        {previewImg ? (
-                          <img
-                            src={previewImg}
-                            alt={svc.name}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="font-serif text-[18px] text-[#1E6A68]">
-                            {initials || 'CR'}
-                          </span>
-                        )}
-                      </div>
+                      <MediaSlot
+                        src={previewImg}
+                        alt={svc.name}
+                        tone={idx % 2 === 0 ? 'card-teal-1' : 'card-sage-1'}
+                        initials={initials || 'CR'}
+                        variant="avatar"
+                        imgClassName="object-cover object-top"
+                        className="h-16 w-16 shrink-0 rounded-[12px] border border-[#D2DEDD] bg-[#E8EFEE]"
+                      />
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-[15px] font-medium text-[#1E6A68]">{svc.name}</h3>

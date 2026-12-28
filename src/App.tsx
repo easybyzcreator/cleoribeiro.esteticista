@@ -204,6 +204,7 @@ export default function App() {
                 tone={selectedTreatment.tone}
                 initials={selectedTreatment.initials}
                 variant="portrait"
+                imgClassName="object-top"
                 className="w-full h-64 sm:h-full min-h-[280px] rounded-t-[24px] sm:rounded-l-[24px] sm:rounded-tr-none"
               />
             </div>
@@ -361,10 +362,14 @@ export default function App() {
               variant="portrait"
               imgClassName={
                 selectedVoiceCard.id === 'voice-cr-seda'
-                  ? 'object-[50%_18%]'
+                  ? 'object-contain object-bottom'
                   : 'object-center'
               }
-              className="w-full h-72 sm:h-80 rounded-t-[24px]"
+              className={`w-full h-72 sm:h-80 rounded-t-[24px] ${
+                selectedVoiceCard.id === 'voice-cr-seda'
+                  ? 'bg-gradient-to-r from-[#928C89] to-[#9C9793]'
+                  : ''
+              }`}
             />
             <div className="p-7 space-y-4">
               <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#3B6F6D]">

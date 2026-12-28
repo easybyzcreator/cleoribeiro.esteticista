@@ -112,7 +112,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <button
               type="button"
               onClick={() => onSelectHighlight(featuredTreatment.id)}
-              className="group w-full max-w-[310px] rounded-[20px] bg-[#185A58]/58 hover:bg-[#185A58]/78 backdrop-blur-md border border-[#F4F7F6]/20 p-5 text-left transition-all duration-200 cursor-pointer shadow-[0_14px_40px_rgba(18,62,60,0.3)]"
+              className="group w-full max-w-[360px] rounded-[20px] bg-[#185A58]/58 hover:bg-[#185A58]/78 backdrop-blur-md border border-[#F4F7F6]/20 p-5 text-left transition-all duration-200 cursor-pointer shadow-[0_14px_40px_rgba(18,62,60,0.3)]"
             >
               <div className="flex items-center justify-between gap-4 text-[12px] text-[#DCE9E8]/90">
                 <span>{HERO_CONTENT.nextOpening.label}</span>
@@ -134,10 +134,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     className="h-9 w-9 rounded-full shrink-0 border border-[#F4F7F6]/25"
                   />
                   <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-[#F4F7F6] truncate">
-                      {SITE_META.brandName} · {SITE_META.roleTitle}
+                    <p className="text-[12.5px] font-medium text-[#F4F7F6] leading-snug">
+                      Esteticista e Formadora com mais de 23 anos de experiência
                     </p>
-                    <p className="text-[12px] text-[#C8DDDD]/90 truncate">
+                    <p className="text-[11.5px] text-[#C8DDDD]/90 truncate mt-0.5">
                       {HERO_CONTENT.nextOpening.meta}
                     </p>
                   </div>
@@ -207,10 +207,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       className="h-9 w-9 rounded-full shrink-0 border border-[#F4F7F6]/25"
                     />
                     <div className="min-w-0">
-                      <p className="text-[12.5px] font-medium text-[#F4F7F6] truncate">
-                        {SITE_META.brandName} · {SITE_META.roleTitle}
+                      <p className="text-[12px] font-medium text-[#F4F7F6] leading-snug">
+                        Esteticista e Formadora com mais de 23 anos de experiência
                       </p>
-                      <p className="text-[11.5px] text-[#C8DDDD]/90 truncate">
+                      <p className="text-[11px] text-[#C8DDDD]/90 truncate mt-0.5">
                         {HERO_CONTENT.nextOpening.meta}
                       </p>
                     </div>

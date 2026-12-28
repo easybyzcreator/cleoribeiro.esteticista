@@ -259,7 +259,20 @@ export const DEFAULT_SERVICES: ManagedService[] = [
     notes: 'Modelagem, firmeza e realce da região dos glúteos',
     active: true,
   },
+  {
+    id: 'depilacao-laser',
+    name: 'Depilação a Laser',
+    category: 'Corporal',
+    priceLabel: 'Sob consulta',
+    durationMinutes: 30,
+    durationLabel: '30 min',
+    notes: 'Redução progressiva e duradoura dos pelos',
+    active: true,
+  },
 ];
+
+export const DEFAULT_DEPILACAO_LASER_SERVICE: ManagedService =
+  DEFAULT_SERVICES[DEFAULT_SERVICES.length - 1];
 
 export const WEEKDAY_ORDER = ['1', '2', '3', '4', '5', '6', '0'] as const;
 

@@ -99,7 +99,7 @@ export const TherapistsSection: React.FC<TherapistsSectionProps> = ({
               ESTÉTICA FACIAL E CORPORAL
             </p>
             <h2 className="mt-3 font-serif text-[clamp(2.15rem,4vw,3.4rem)] leading-[1.08] tracking-[-0.02em] font-normal">
-              Quinze tratamentos,{' '}
+              Dezesseis tratamentos,{' '}
               <em className="italic text-[#2D9B93]">um só padrão de cuidado.</em>
             </h2>
           </div>
@@ -151,6 +151,7 @@ export const TherapistsSection: React.FC<TherapistsSectionProps> = ({
                   tone={treatment.tone}
                   initials={treatment.initials}
                   variant="portrait"
+                  imgClassName="object-top"
                   className="w-full aspect-[3/4] rounded-[20px] transition-transform duration-300 group-hover:-translate-y-1"
                 >
                   <div

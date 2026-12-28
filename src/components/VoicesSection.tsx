@@ -78,7 +78,7 @@ export const VoicesSection: React.FC<VoicesSectionProps> = ({onOpenCard}) => {
                       tone={card.tone}
                       initials={SITE_META.owner.initials}
                       variant="portrait"
-                      imgClassName={card.id === 'voice-cr-seda' ? 'object-[50%_18%]' : 'object-center'}
+                      imgClassName={card.id === 'voice-cr-seda' ? 'object-top' : 'object-center'}
                       className="h-full w-full"
                     >
                       <div

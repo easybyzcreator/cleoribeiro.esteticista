@@ -13,6 +13,7 @@ import {
 import {db} from './firebase';
 import {
   DEFAULT_AVALIACAO_SERVICE,
+  DEFAULT_DEPILACAO_LASER_SERVICE,
   DEFAULT_SERVICES,
   createDefaultAgenda,
   doesIntervalOverlap,
@@ -284,7 +285,10 @@ export async function readPublicAgendaFromFirestore(): Promise<Partial<PublicAge
         const withAvaliacao = data.services.some((s) => s.id === 'avaliacao')
           ? data.services
           : [{...DEFAULT_AVALIACAO_SERVICE}, ...data.services];
-        result.services = withAvaliacao.filter((s) => s.active);
+        const withLaser = withAvaliacao.some((s) => s.id === 'depilacao-laser')
+          ? withAvaliacao
+          : [...withAvaliacao, {...DEFAULT_DEPILACAO_LASER_SERVICE}];
+        result.services = withLaser.filter((s) => s.active);
         if (typeof data.updatedAt === 'string') {
           result.servicesUpdatedAt = data.updatedAt;
         }
@@ -363,9 +367,12 @@ export async function readFullAgendaStateFromFirestore(): Promise<{
   if (servicesSnap.exists()) {
     const data = servicesSnap.data() as {services?: ManagedService[]};
     if (Array.isArray(data.services) && data.services.length > 0) {
-      services = data.services.some((s) => s.id === 'avaliacao')
+      const withAvaliacao = data.services.some((s) => s.id === 'avaliacao')
         ? data.services
         : [{...DEFAULT_AVALIACAO_SERVICE}, ...data.services];
+      services = withAvaliacao.some((s) => s.id === 'depilacao-laser')
+        ? withAvaliacao
+        : [...withAvaliacao, {...DEFAULT_DEPILACAO_LASER_SERVICE}];
     }
   }
 

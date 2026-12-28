@@ -45,8 +45,16 @@ export const HowItStartsSection: React.FC = () => {
                       alt={step.title}
                       tone={step.tone}
                       variant="scene"
-                      imgClassName={step.number === '01' ? 'object-[50%_18%]' : 'object-center'}
-                      className="w-full aspect-[16/10] rounded-[24px]"
+                      imgClassName={
+                        step.number === '01'
+                          ? 'object-contain object-bottom'
+                          : 'object-center'
+                      }
+                      className={`w-full aspect-[16/10] rounded-[24px] ${
+                        step.number === '01'
+                          ? 'bg-gradient-to-r from-[#928C89] to-[#9C9793]'
+                          : ''
+                      }`}
                     >
                       <div
                         className="absolute inset-0 pointer-events-none"

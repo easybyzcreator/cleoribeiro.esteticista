@@ -318,7 +318,7 @@ export const LinksBioPage: React.FC<LinksBioPageProps> = ({
 
         {/* Owner Portrait Feature Card */}
         <section className="px-5 pb-7">
-          <div className="relative rounded-[22px] overflow-hidden h-[300px] bg-[#154E4C] border border-[#D2DEDD]">
+          <div className="relative rounded-[22px] overflow-hidden w-full aspect-[3/4] bg-gradient-to-r from-[#928C89] to-[#9C9793] border border-[#D2DEDD]">
             <img
               src={SITE_META.owner.imageUrl}
               alt={SITE_META.owner.name}
@@ -329,7 +329,7 @@ export const LinksBioPage: React.FC<LinksBioPageProps> = ({
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(16,58,56,0.04) 38%, rgba(14,50,48,0.88) 100%)',
+                  'linear-gradient(180deg, rgba(16,58,56,0) 56%, rgba(14,50,48,0.88) 100%)',
               }}
             />
             <div className="absolute inset-x-0 bottom-0 p-5 text-[#F4F7F6]">
